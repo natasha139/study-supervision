@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Natasha 学习监督系统</title>
+<style>
+:root{
+  --bg:#f6efe8; --bg2:#fffaf6; --card:#fffdfb; --line:#eadfd7; --text:#4d433d; --muted:#8f7f75;
+  --primary:#d7a27d; --lake:#95b8c6; --lav:#b9abca; --rose:#d8a7a7; --peach:#ebb996;
+  --amber:#dfbf79; --olive:#b8c291; --mint:#abd0c4; --good:#8fb695; --warn:#dfbf79; --bad:#d39a9a;
+  --shadow:0 14px 34px rgba(82,111,107,.12); --radius:22px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(180deg,#fffaf6 0%,#f8f0e8 100%);color:var(--text)
+}
+.container{width:min(1440px,calc(100vw - 28px));margin:18px auto 38px}
+.hero{
+  background:linear-gradient(135deg,#c88458 0%,#9f5f3e 100%);color:#fff;border-radius:28px;padding:30px;box-shadow:0 18px 42px rgba(115,72,50,.22);
+  display:grid;grid-template-columns:1.45fr .95fr;gap:18px
+}
+.hero h1{margin:0 0 10px;font-size:44px;line-height:1.04;letter-spacing:.4px}
+.hero p{margin:6px 0;color:rgba(255,255,255,.88)}
+.quote-kicker{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.78);margin-bottom:8px}
+.hero-right{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.hero-mini{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:16px 18px}
+.hero-mini .label{font-size:13px;color:rgba(255,255,255,.76)}
+.hero-mini .value{margin-top:8px;font-size:24px;font-weight:900}
+.hero-mini .sub{margin-top:6px;font-size:12px;color:rgba(255,255,255,.76)}
+.toolbar{margin-top:20px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+.toolbar-left,.toolbar-right{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.badge-top{
+  display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:14px;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.20);font-weight:800;min-width:132px;justify-content:center;font-size:14px
+}
+.btn{
+  border:none;border-radius:14px;padding:10px 14px;cursor:pointer;background:var(--primary);color:#fff;font-weight:700;
+  box-shadow:0 8px 18px rgba(215,162,125,.18)
+}
+.btn.secondary{background:#fff;color:var(--text);border:1px solid var(--line);box-shadow:none}
+.btn.warn{background:var(--amber)} .btn.bad{background:var(--bad)} .btn.small{padding:8px 10px;font-size:12px;border-radius:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tab{
+  border:none;background:rgba(252,254,253,.92);color:var(--text);border-radius:999px;padding:10px 16px;cursor:pointer;
+  border:1px solid var(--line);font-weight:700
+}
+.tab.active{color:#fff !important;box-shadow:0 8px 20px rgba(111,159,156,.24)}
+.tab.dragging{opacity:.4}
+#tabsContainer .tab[data-tab="overview"].active{background:var(--primary);border-color:var(--primary)}
+#tabsContainer .tab[data-tab="listening"].active{background:var(--lake);border-color:var(--lake)}
+#tabsContainer .tab[data-tab="reading"].active{background:var(--mint);border-color:var(--mint)}
+#tabsContainer .tab[data-tab="writing"].active{background:var(--lav);border-color:var(--lav)}
+#tabsContainer .tab[data-tab="speaking"].active{background:var(--peach);border-color:var(--peach)}
+#tabsContainer .tab[data-tab="tasks"].active{background:var(--rose);border-color:var(--rose)}
+#tabsContainer .tab[data-tab="calendar"].active{background:var(--olive);border-color:var(--olive)}
+#tabsContainer .tab[data-tab="errors"].active{background:#d4ae91;border-color:#d4ae91}
+#tabsContainer .tab[data-tab="mocks"].active{background:#98b8ab;border-color:#98b8ab}
+#tabsContainer .tab[data-tab="vocab"].active{background:#c8ae98;border-color:#c8ae98}
+#tabsContainer .tab[data-tab="stats"].active{background:#bbaecc;border-color:#bbaecc}
+.section{display:none;margin-top:18px}
+.section.active{display:block}
+.grid{display:grid;gap:16px}
+.cols-4{grid-template-columns:repeat(4,1fr)} .cols-3{grid-template-columns:repeat(3,1fr)} .cols-2{grid-template-columns:repeat(2,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.card-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.card-title h3{margin:0;font-size:18px}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;
+  font-weight:800;background:#f7fbfa;color:#6d817f
+}
+.pill.good{background:#edf5f1;color:#567466;border-color:#d2e5dd}
+.pill.warn{background:#fbf5e8;color:#8a7446;border-color:#eedfb4}
+.pill.bad{background:#fbefef;color:#8a5656;border-color:#e9caca}
+.tiny{font-size:13px;color:var(--muted)}
+.big-number{font-size:44px;font-weight:900;line-height:1}
+.soft-list{display:grid;gap:10px}
+.soft-row{
+  display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;background:#f7fbfa;border:1px solid var(--line);
+  border-radius:16px
+}
+input,select,textarea{
+  width:100%;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--text);font:inherit;outline:none
+}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:#d7a27d;box-shadow:0 0 0 4px rgba(215,162,125,.14)}
+.task-form,.inline-form{display:grid;grid-template-columns:1.1fr .8fr .8fr .8fr;gap:10px}
+.notice{padding:12px 14px;border-radius:16px;background:#fff8f5;border:1px solid #edd7ca;color:#7a6257;font-size:13px}
+.achievements{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.achievement{border-radius:18px;padding:14px;background:#fff;border:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.achievement.locked{opacity:.58;filter:grayscale(.15)}
+.icon{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;background:#eef4f2}
+.icon.good{background:#eef5f1}.icon.warn{background:#fbf4e7}.icon.bad{background:#faeded}
+.method-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.method-block{border:1px solid var(--line);border-radius:16px;padding:12px;background:#fffdfa}
+.method-block-title{font-weight:800;margin-bottom:8px;color:#8a644b}
+.method-step-list{display:grid;gap:10px;margin-top:8px}
+.method-step-row{
+  display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:start;padding:10px 12px;background:#fbf7f3;border:1px solid #eadfd7;
+  border-radius:14px
+}
+.method-step-no{
+  width:42px;height:42px;border-radius:14px;background:#f1dfd1;color:#8a644b;display:flex;align-items:center;justify-content:center;font-weight:900
+}
+.calendar-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.cal-head,.cal-day{min-height:86px;border-radius:16px;border:1px solid var(--line);padding:10px;background:#fff}
+.cal-head{min-height:auto;text-align:center;font-size:12px;font-weight:800;background:#f7fbfa;color:#6f8481}
+.cal-day.empty{background:transparent;border:none}
+.cal-day.today{outline:2px solid var(--primary)}
+.cal-day.has-data{background:linear-gradient(180deg,#fffaf7 0%, #f6eee7 100%)}
+.cal-num{font-weight:900;margin-bottom:6px}.cal-note{font-size:11px;color:#7a8e8c;line-height:1.35}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.chart-card{background:#fff;border-radius:20px;border:1px solid var(--line);padding:16px}
+.bar-group{display:grid;gap:12px;margin-top:10px}
+.bar-item .label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
+.bar-track{height:12px;background:#edf3f2;border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--primary),#ebb996)}
+.table-wrap{overflow:auto;border-radius:18px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+th,td{padding:12px 10px;border-bottom:1px solid #edf2f0;text-align:left;vertical-align:top}
+th{background:#f7fbfa;color:#6b817f;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.toast{
+  position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(30px);background:#32413f;color:#fff;padding:12px 16px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:.28s ease;z-index:9999;box-shadow:0 18px 28px rgba(0,0,0,.18)
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.popup{position:fixed;inset:0;background:rgba(34,43,42,.32);display:none;align-items:center;justify-content:center;z-index:9998}
+.popup.show{display:flex}
+.popup-card{width:min(92vw,420px);background:#fff;border-radius:28px;padding:24px;text-align:center;box-shadow:0 30px 60px rgba(0,0,0,.22)}
+.popup-card .trophy{width:76px;height:76px;border-radius:26px;margin:0 auto 12px;background:#fbf2db;display:flex;align-items:center;justify-content:center;font-size:40px}
+.footer-note{text-align:center;font-size:12px;color:#7f9391;margin-top:18px}
+.mono{font-variant-numeric:tabular-nums}
+@media (max-width:1100px){
+  .hero{grid-template-columns:1fr}
+  .cols-4,.cols-3,.cols-2,.stats-row,.achievements,.method-grid{grid-template-columns:1fr 1fr}
+  .task-form,.inline-form{grid-template-columns:1fr}
+}
+@media (max-width:720px){
+  .container{width:min(100vw - 20px,100%)}
+  .cols-4,.cols-3,.cols-2,.stats-row,.achievements,.method-grid{grid-template-columns:1fr}
+  .hero h1{font-size:30px}
+  .hero-right{grid-template-columns:1fr 1fr}
+  .toolbar{flex-direction:column;align-items:stretch}
+}
+</style>
+
+<style>
+.link-item{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  color:#c06b3e;
+  text-decoration:none;
+  font-weight:600;
+}
+.link-item::after{
+  content:"🔗";
+  font-size:12px;
+}
+.link-item:hover{
+  text-decoration:underline;
+  opacity:0.8;
+}
+</style>
+
+</head>
+<body>
+<div class="container">
+  <section class="hero">
+    <div>
+      <h1 id="systemTitle">学习监督系统</h1>
+      <div class="quote-kicker">Daily Push / 今日推进</div>
+      <p id="heroQuote">今天多一点专注，考试那天少一点慌张。</p>
+      <p id="heroCaption" style="color:rgba(255,255,255,.82);margin-top:10px">先开始，再优化。</p>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="badge-top" id="todayDateBtn">-</div>
+          <div class="badge-top" id="currentTimeBtn">-</div>
+          <div class="badge-top" id="toolbarTargetBtn">目标：总分 6.5</div><div class="badge-top" id="toolbarExamCountdown">距考试：未设置</div>
+          <select id="examTypeSelector" style="padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.25);font-weight:800;font-size:14px;cursor:pointer;outline:none">
+            <option value="ielts">IELTS 雅思</option>
+            <option value="toefl">TOEFL 托福</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn warn" id="resetTodayBtn">清空今日</button>
+          <button class="btn bad" id="hardResetBtn">重置系统</button>
+        </div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-mini"><div class="label">目标总分</div><div class="value mono" id="heroTargetScore">6.5</div><div class="sub">可在下方配置修改</div></div>
+      <div class="hero-mini"><div class="label">考试倒计时</div><div class="value mono" id="heroCountdown">未设置</div><div class="sub" id="heroExamDateSub">设置考试日期后自动计算</div></div>
+      <div class="hero-mini"><div class="label">连续学习天数</div><div class="value mono" id="heroStreak">0 天</div><div class="sub">按有效学习日计算</div></div>
+      <div class="hero-mini"><div class="label">今日专注时长</div><div class="value mono" id="heroFocusMinutes">0 分钟</div><div class="sub">实时累计</div></div>
+      <div class="hero-mini"><div class="label">今日完成任务</div><div class="value mono" id="heroDoneTasks">0 / 0</div><div class="sub">按目标任务推进</div></div>
+      <div class="hero-mini"><div class="label">已解锁成就</div><div class="value mono" id="heroAchievementCount">0 个</div><div class="sub">自动判定</div></div>
+    </div>
+  </section>
+
+  <div class="tabs" id="tabsContainer"></div>
+
+  <section class="section active" id="section-overview">
+    <div class="card" style="margin-bottom:16px;background:linear-gradient(180deg,#fffaf6 0%, #f6eee7 100%);border-color:#e8d9cd">
+      <div class="card-title"><h3>目标设置</h3><span class="pill good">会联动每日建议</span></div>
+      <div class="grid cols-2">
+        <div>
+          <label class="tiny">目标总分</label>
+          <select id="targetScoreSelect">
+            <option value="5.5">5.5</option><option value="6.0">6.0</option><option value="6.5">6.5</option><option value="7.0">7.0</option><option value="7.5">7.5</option><option value="8.0">8.0</option>
+          </select>
+        </div>
+        <div>
+          <label class="tiny">目标考试日期</label>
+          <input id="examDateInput" type="date" />
+        </div>
+      </div>
+      <div style="margin-top:12px"><button class="btn" id="saveGoalBtn">保存目标</button> <span class="tiny" id="goalSavedHint">当前按 6.5 分标准执行</span></div>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="card"><div class="card-title"><h3>今日任务完成</h3><span id="summaryTaskTag" class="pill">待开始</span></div><div class="big-number mono" id="summaryTaskBig">0 / 0</div><div class="tiny">由任务管理模块自动统计</div></div>
+      <div class="card"><div class="card-title"><h3>今日专注时长</h3><span class="pill good">番茄累计</span></div><div class="big-number mono" id="summaryFocusBig">0 分钟</div><div class="tiny">记录每次深度专注的累计时长</div></div>
+      <div class="card"><div class="card-title"><h3>今日学习状态</h3><span id="summaryValidTag" class="pill">待判断</span></div><div class="big-number mono" id="todayExecutionRate">0%</div><div class="tiny">由任务完成率 + 专注时长综合计算</div></div>
+      <div class="card"><div class="card-title"><h3>目标倒计时</h3><span class="pill warn">考试提醒</span></div><div class="big-number mono" id="overviewCountdown">未设置</div><div class="tiny" id="overviewExamDateText">设置考试日期后显示</div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card"><div class="card-title"><h3><span id="targetPlanTitle">6.5 目标拆解</span></h3><span class="pill good">每日压线标准</span></div><div class="soft-list" id="targetAdviceList"></div></div>
+      <div class="card"><div class="card-title"><h3>今日监督摘要</h3><span class="pill warn" id="todayPressureTag">系统监控中</span></div><div class="soft-list">
+        <div class="soft-row"><span>专注累计</span><strong class="mono" id="summaryFocusTotal">0 分钟</strong></div>
+        <div class="soft-row"><span>任务完成</span><strong class="mono" id="summaryTaskDone">0 / 0</strong></div>
+        <div class="soft-row"><span>目标总分</span><strong class="mono" id="summaryTargetScore">6.5</strong></div>
+        <div class="soft-row"><span>今日待复习节点</span><strong class="mono" id="summaryDueWords">0</strong></div>
+        <div class="soft-row"><span>是否有效学习日</span><strong class="mono" id="summaryValidDay">否</strong></div>
+        <div class="soft-row"><span>复盘状态</span><strong class="mono" id="summaryReviewState">未保存</strong></div>
+      </div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-title"><h3>阶段化备考建议</h3><span class="pill warn" id="phasePill">阶段判断中</span></div>
+        <div class="soft-list">
+          <div class="soft-row"><span>当前阶段</span><strong id="phaseTitle">未设置考试日期</strong></div>
+          <div class="soft-row"><span>距离考试</span><strong id="phaseCountdown">未设置</strong></div>
+          <div class="soft-row"><span>训练重点</span><strong id="phaseFocus">先设置考试日期</strong></div>
+        </div>
+        <div class="notice" style="margin-top:12px" id="phaseAdvice">设置考试日期后，这里会自动给出当前阶段建议。</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><h3>教练提醒</h3><span class="pill bad" id="coachAlertPill">待分析</span></div>
+        <div class="soft-list" id="coachAlertList"></div>
+      </div>
+    </div>
+
+    
+    <div class="card" style="margin-top:16px">
+      <div class="card-title"><h3>未来 7 天训练建议</h3><span class="pill good">自动生成</span></div>
+      <div class="toolbar-left" style="margin-bottom:12px"><button class="btn" id="applySevenDayPlanBtn">将建议写入任务管理</button><span class="tiny">自动生成未来 7 天任务</span></div>
+      <div id="sevenDayPlanBox" class="soft-list"></div>
+    </div>
+
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-title"><h3>系统完成度检查</h3><span class="pill good">最终版收尾</span></div>
+      <div class="soft-list">
+        <div class="soft-row"><span>目标分 / 考试日期 / 倒计时</span><strong>已联动</strong></div>
+        <div class="soft-row"><span>听说读写方法库</span><strong>已可编辑</strong></div>
+        <div class="soft-row"><span>错题分析 + 回炉闭环</span><strong>已打通</strong></div>
+        <div class="soft-row"><span>模考记录 + 趋势判断</span><strong>已打通</strong></div>
+        <div class="soft-row"><span>7 天建议 → 任务管理</span><strong>已联动</strong></div>
+      </div>
+    </div>
+
+<div class="grid cols-2" style="margin-top:16px">
+      <div class="card"><div class="card-title"><h3>已解锁成就</h3><span class="pill good" id="achievementCounterPill">0 个</span></div><div class="achievements" id="achievementPreview"></div></div>
+      <div class="card"><div class="card-title"><h3>今日复盘</h3><span class="pill">必须写</span></div><div class="notice" style="margin-bottom:10px">当天未写复盘，这一天不计入“高质量学习日”。</div>
+        <div class="grid cols-2">
+          <div><label class="tiny">今天做得最好的事</label><textarea id="reviewBest"></textarea></div>
+          <div><label class="tiny">明天必须改进的一件事</label><textarea id="reviewImprove"></textarea></div>
+        </div>
+        <div style="margin-top:10px"><label class="tiny">今日总结</label><textarea id="reviewSummary"></textarea></div>
+        <div style="margin-top:12px"><button class="btn" id="saveReviewBtn">保存复盘</button> <span class="tiny" id="reviewSavedHint">未保存</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="section-listening"><div id="subject-listening"></div></section>
+  <section class="section" id="section-reading"><div id="subject-reading"></div></section>
+  <section class="section" id="section-writing"><div id="subject-writing"></div></section>
+  <section class="section" id="section-speaking"><div id="subject-speaking"></div></section>
+
+  <section class="section" id="section-tasks">
+    <div class="card">
+      <div class="card-title"><h3>新增学习任务</h3><span class="pill good">听说读写词</span></div>
+      <div class="task-form">
+        <input id="taskName" placeholder="任务名称，例如：剑桥17 Test 2 阅读" />
+        <select id="taskType">
+          <option value="listening">🎧 听力</option><option value="reading">📖 阅读</option><option value="writing">✍️ 写作</option><option value="speaking">🗣 口语</option><option value="vocab">📚 词汇</option><option value="mock">📝 模考</option>
+        </select>
+        <input id="taskPlannedDate" type="date" />
+        <select id="taskPriority"><option value="high">高优先级</option><option value="medium">中优先级</option><option value="low">低优先级</option></select>
+      </div>
+      <div style="margin-top:12px" class="toolbar-left">
+        <button class="btn" id="addTaskBtn">添加任务</button>
+        <button class="btn secondary" id="addDefaultTasksBtn">为今天生成目标标准任务</button>
+      </div>
+    </div>
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-title"><h3>深度专注</h3><span class="pill" id="focusStatePill">未进行中</span></div>
+        <div class="grid cols-2">
+          <div><div class="tiny">当前任务</div><select id="focusTaskSelect"></select></div>
+          <div><div class="tiny">番茄时长</div><select id="pomodoroLength"><option value="25">25 分钟</option><option value="45">45 分钟</option><option value="60">60 分钟</option></select></div>
+        </div>
+        <div class="big-number mono" id="focusTimer" style="margin:14px 0 8px">25:00</div>
+        <div class="toolbar-left"><button class="btn" id="startPomodoroBtn">开始番茄</button><button class="btn secondary" id="stopPomodoroBtn">结束并记录</button><button class="btn secondary" id="cancelPomodoroBtn">取消</button></div>
+      </div>
+      <div class="card"><div class="card-title"><h3>今日任务清单</h3><span class="pill" id="taskCompletionPill">0 / 0</span></div><div id="todayTaskList" class="soft-list"></div></div>
+    </div>
+  </section>
+
+  <section class="section" id="section-calendar">
+    <div class="grid cols-2">
+      <div class="card"><div class="calendar-toolbar"><button class="btn secondary" id="prevMonthBtn">上个月</button><strong id="calendarTitle">—</strong><button class="btn secondary" id="nextMonthBtn">下个月</button></div><div class="calendar" id="calendarGrid"></div></div>
+      <div class="card"><div class="card-title"><h3>选中日期计划</h3><span class="pill" id="selectedDatePill">未选择</span></div><div id="selectedDateTasks" class="soft-list"></div></div>
+    </div>
+  </section>
+
+  
+  <section class="section" id="section-errors">
+    <div class="grid cols-2">
+      <div class="card">
+        <div class="card-title"><h3>新增错题分析</h3><span class="pill warn">错因 + 回炉闭环</span></div>
+        <div class="grid cols-2">
+          <div><label class="tiny" id="errSetLabel">第几套 / 来源</label><input id="errSet" placeholder="例如：剑17 Test 2 / 某套阅读训练" /></div>
+          <div><label class="tiny">科目</label><select id="errSkill"><option value="listening">听力</option><option value="reading">阅读</option><option value="writing">写作</option><option value="speaking">口语</option></select></div>
+          <div><label class="tiny" id="errPartLabel">哪一部分</label><input id="errPart" placeholder="例如：Section 1 / Part 2 / Task 1" /></div>
+          <div><label class="tiny" id="errTypeLabel">题型</label><input id="errType" placeholder="例如：判断题 / 地图题 / Task 2 / Part 3" /></div>
+        </div>
+        <div style="margin-top:10px"><label class="tiny" id="errQuestionLabel">题目 / 题干 / 错误描述</label><textarea id="errQuestion" placeholder="把题目、题干、你的答案错误，或当时卡住的点写在这里。"></textarea></div>
+        <div style="margin-top:10px"><label class="tiny" id="errCauseLabel">你自己判断的错因</label><textarea id="errCause" placeholder="例如：同义替换没识别、漏听转折、观点展开不足。"></textarea></div>
+        <div style="margin-top:10px"><label class="tiny" id="errActionLabel">改进动作</label><textarea id="errAction" placeholder="例如：回听 3 次、重找依据句、重写提纲、录音复盘。"></textarea></div>
+        <div class="grid cols-2" style="margin-top:10px">
+          <div><label class="tiny">首次回炉日期</label><input id="errReviewDate" type="date" /><div class="tiny" style="margin-top:6px">格式：YYYY-MM-DD</div></div>
+          <div><label class="tiny">建议回炉方式</label><input id="errReviewMethod" placeholder="例如：隔天重做 / 回听原文 / 重写提纲" /></div>
+        </div>
+        <div style="margin-top:12px" class="toolbar-left"><button class="btn" id="addErrorBtn">加入错题分析</button><button class="btn secondary" id="runAiAnalysisBtn">AI分析（离线引导版）</button></div>
+        <div id="aiAnalysisBox" class="notice" style="margin-top:12px;display:none"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><h3>回炉提醒</h3><span class="pill warn" id="errorDuePill">0 条</span></div>
+        <div id="errorDueList" class="soft-list"></div>
+        <div class="notice" style="margin-top:12px">建议流程：记录错题 → 安排回炉日期 → 到期重做/复听/重写 → 标记“已回炉”或“已解决”。</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-title"><h3>错题分析记录</h3><span class="pill" id="errorCountPill">0 条</span></div>
+      <div id="errorList" class="soft-list"></div>
+    </div>
+  </section>
+
+
+  <section class="section" id="section-mocks">
+    <div class="grid cols-2">
+      <div class="card">
+        <div class="card-title"><h3>新增模考记录</h3><span class="pill warn">建议每 7 天 1 次</span></div>
+        <div class="grid cols-2">
+          <div><label class="tiny">模考日期</label><input id="mockDate" type="date"><div class="tiny" style="margin-top:6px">格式：YYYY-MM-DD</div></div>
+          <div><label class="tiny">模考科目</label><select id="mockSkill"><option value="full">整套模考</option><option value="listening">听力</option><option value="reading">阅读</option><option value="writing">写作</option><option value="speaking">口语</option></select></div>
+          <div><label class="tiny" id="mockSetLabel">第几套 / 来源</label><input id="mockSet" placeholder="例如：剑17 Test 3 / 一次完整口语模拟"></div>
+          <div><label class="tiny" id="mockOverallLabel">总分</label><input id="mockOverall" type="number" step="0.5" min="0" max="9" placeholder="整套模考填总分；单科可不填"></div>
+          <div><label class="tiny" id="mockListeningLabel">听力</label><input id="mockListening" type="number" step="0.5" min="0" max="9" placeholder="听力分"></div>
+          <div><label class="tiny" id="mockReadingLabel">阅读</label><input id="mockReading" type="number" step="0.5" min="0" max="9" placeholder="阅读分"></div>
+          <div><label class="tiny" id="mockWritingLabel">写作</label><input id="mockWriting" type="number" step="0.5" min="0" max="9" placeholder="写作分"></div>
+          <div><label class="tiny" id="mockSpeakingLabel">口语</label><input id="mockSpeaking" type="number" step="0.5" min="0" max="9" placeholder="口语分"></div>
+          <div><label class="tiny">下一次建议模考</label><input id="mockNextDate" type="date"><div class="tiny" style="margin-top:6px">格式：YYYY-MM-DD</div></div>
+        </div>
+        <div style="margin-top:10px"><label class="tiny" id="mockNoteLabel">本次模考备注</label><textarea id="mockNote" placeholder="记录这次模考最拖后腿的环节、时间分配问题和下次要修正的点。"></textarea></div>
+        <div style="margin-top:12px"><button class="btn" id="addMockBtn">保存模考</button></div>
+      </div>
+      <div class="card"><div class="card-title"><h3>模考节奏管理</h3><span class="pill good" id="mockCountPill">0 次</span></div>
+        <div class="soft-list">
+          <div class="soft-row"><span>最近一次模考</span><strong id="mockLatestText">暂无</strong></div>
+          <div class="soft-row"><span>下一次建议模考</span><strong id="mockNextText">暂无</strong></div>
+          <div class="soft-row"><span>当前平均总分</span><strong id="mockAverageOverall">暂无</strong></div>
+        </div>
+        <div id="mockList" class="soft-list" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-title"><h3>模考趋势判断</h3><span class="pill warn" id="mockTrendPill">待分析</span></div>
+        <div class="soft-list">
+          <div class="soft-row"><span>最近趋势</span><strong id="mockTrendText">暂无</strong></div>
+          <div class="soft-row"><span>最弱单项</span><strong id="mockWeakestSkill">暂无</strong></div>
+          <div class="soft-row"><span>波动最大单项</span><strong id="mockMostVolatileSkill">暂无</strong></div>
+          <div class="soft-row"><span>距目标还差</span><strong id="mockGapToTarget">暂无</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><h3>接下来 7 天建议</h3><span class="pill good">自动生成</span></div>
+        <div class="notice" id="mockCoachAdvice">录入至少 2 次模考后，这里会开始生成更有针对性的建议。</div>
+      </div>
+    </div>
+  </section>
+
+  
+  <section class="section" id="section-vocab">
+    <div class="grid cols-2">
+      <div class="card">
+        <div class="card-title"><h3>新增今日学习板块</h3><span class="pill warn">学完自动进入复习</span></div>
+        <div class="notice">今天新学的板块会先进入“今日学习板块”。点“完成学习”后，系统会自动按 1 / 2 / 4 / 7 / 15 / 30 天生成后续复习节点。</div>
+        <div class="grid cols-2" style="margin-top:12px">
+          <div><label class="tiny">板块名称</label><input id="studyTrackName" placeholder="例如：听力地图题词汇 / 阅读科技类高频词" /></div>
+          <div><label class="tiny">所属类别</label>
+            <select id="studyTrackCategory">
+              <option value="听力">听力</option>
+              <option value="阅读">阅读</option>
+              <option value="写作">写作</option>
+              <option value="口语">口语</option>
+              <option value="综合">综合</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px" class="row-actions">
+          <button class="btn" id="addStudyTrackBtn">加入今日学习板块</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><h3>今天待复习板块</h3><span class="pill good" id="todayReviewNodeCountPill">0 个</span></div>
+        <div id="todayReviewNodes" class="soft-list"></div>
+      </div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-title"><h3>今日学习板块</h3><span class="pill" id="todayStudyCountPill">0 个</span></div>
+        <div id="todayStudyTracks" class="soft-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><h3>待复习总览</h3><span class="pill">距离下次复习</span></div>
+        <div id="reviewTrackList" class="soft-list"></div>
+      </div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-title"><h3>艾宾浩斯节点说明</h3><span class="pill">1/2/4/7/15/30</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>第几轮</th><th>建议间隔</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>第 1 轮</td><td>1 天</td><td>初记后第一次回看，防遗忘</td></tr>
+              <tr><td>第 2 轮</td><td>2 天</td><td>强化初步记忆</td></tr>
+              <tr><td>第 3 轮</td><td>4 天</td><td>把短时记忆推进到稳定层</td></tr>
+              <tr><td>第 4 轮</td><td>7 天</td><td>一周回看，检查是否真的记住</td></tr>
+              <tr><td>第 5 轮</td><td>15 天</td><td>中期巩固</td></tr>
+              <tr><td>第 6 轮</td><td>30 天</td><td>长期保持</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><h3>五大类别分布</h3><span class="pill">听说读写综合</span></div>
+        <div class="bar-group" id="reviewTrackBars"></div>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="section" id="section-stats">
+    <div class="stats-row">
+      <div class="chart-card"><div class="card-title"><h3>近7日专注时长</h3><span class="pill">分钟</span></div><div class="bar-group" id="focusBars"></div></div>
+      <div class="chart-card"><div class="card-title"><h3>近7日任务完成</h3><span class="pill">个</span></div><div class="bar-group" id="taskBars"></div></div>
+      <div class="chart-card"><div class="card-title"><h3>近7日执行率</h3><span class="pill">%</span></div><div class="bar-group" id="executionBars"></div></div>
+    </div>
+    <div class="stats-row" style="margin-top:16px">
+      <div class="chart-card"><div class="card-title"><h3>近7日复盘完成</h3><span class="pill bad">0/1</span></div><div class="bar-group" id="reviewBars"></div></div>
+      <div class="chart-card"><div class="card-title"><h3>科目前三累计</h3><span class="pill">累计</span></div><div class="bar-group" id="subjectBarsA"></div></div>
+      <div class="chart-card"><div class="card-title"><h3>科目后三累计</h3><span class="pill">累计</span></div><div class="bar-group" id="subjectBarsB"></div></div>
+    </div>
+  </section>
+
+  <div class="footer-note" style="display:flex;justify-content:center;gap:24px;flex-wrap:wrap;padding:12px 0">
+    <a href="https://natasha-ielts-library.pages.dev/" target="_blank" style="color:var(--primary);text-decoration:none;font-weight:600">📝 Writing Archive (教师端)</a>
+    <a href="https://writing-archive-student.vercel.app/" target="_blank" style="color:var(--primary);text-decoration:none;font-weight:600">✏️ 写作练习 (学生端)</a>
+    <span style="color:var(--muted)">数据保存在浏览器本地存储</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="popup" id="achievementPopup"><div class="popup-card"><div class="trophy">🏆</div><h2 id="popupTitle" style="margin:0 0 6px">新成就达成</h2><p id="popupDesc" class="tiny" style="margin:0 0 12px">继续保持。</p><button class="btn" id="closePopupBtn">知道了</button></div></div>
+
+<script>
+let currentExamType = localStorage.getItem('supervision-exam-type') || 'ielts';
+const EXAM_CONFIGS = {
+  ielts: {
+    name: 'IELTS 雅思',
+    storageKey: 'ielts-supervision-system-v15',
+    scoreType: 'band', // 0-9 with 0.5 steps
+    scoreOptions: ['5.5','6.0','6.5','7.0','7.5','8.0'],
+    defaultScore: '6.5',
+    scoreStep: 0.5, scoreMin: 0, scoreMax: 9,
+    subjects: ['listening','reading','writing','speaking'],
+    subjectMap: {"listening":{"label":"听力","emoji":"🎧"},"reading":{"label":"阅读","emoji":"📖"},"writing":{"label":"写作","emoji":"✍️"},"speaking":{"label":"口语","emoji":"🗣"},"vocab":{"label":"词汇","emoji":"📚"},"mock":{"label":"模考","emoji":"📝"}},
+    tabDefs: [["overview","今日状态"],["listening","听力学习"],["reading","阅读学习"],["writing","写作学习"],["speaking","口语学习"],["tasks","任务管理"],["calendar","待办日历"],["errors","错题分析"],["mocks","模考节奏管理"],["vocab","词汇学习"],["stats","统计分析"]],
+    goalConfigs: {"5.5":{"title":"5.5 目标拆解","hint":"先把基础正确率和输出稳定性拉起来。","tasks":[["🎧 听力","1 个 Section 精听 + 1 组跟读（20–30 分钟）"],["📖 阅读","1 篇基础阅读 + 核对错题（20–30 分钟）"],["✍️ 写作","Task 1 或 Task 2 二选一，完成 1 次输出"],["🗣 口语","15 分钟话题回答，重在敢说"],["📚 词汇","20 个核心词 + 当天复习 1 轮"]]},"6.0":{"title":"6.0 目标拆解","hint":"开始兼顾做题与复盘，别只刷题不回看。","tasks":[["🎧 听力","1 个完整模块练习 + 错题复听（25–35 分钟）"],["📖 阅读","1 篇文章限时训练 + 生词整理"],["✍️ 写作","Task 2 提纲 + 1 次短文输出"],["🗣 口语","15–20 分钟，录音回听一次"],["📚 词汇","25 个核心词 + 旧词复盘"]]},"6.5":{"title":"6.5 目标拆解","hint":"每天至少四项推进，开始形成稳定节奏。","tasks":[["🎧 听力","至少 1 套 / 30–45 分钟"],["📖 阅读","至少 1 篇 / 30–45 分钟"],["✍️ 写作","至少 1 次输出"],["🗣 口语","至少 20 分钟"],["📚 词汇","至少 30 个 / 1 轮复习"]]},"7.0":{"title":"7.0 目标拆解","hint":"从\u201c做完\u201d转向\u201c做准\u201d，错题复盘比数量更重要。","tasks":[["🎧 听力","1 套完整练习 + 原文精听错题部分"],["📖 阅读","1 篇限时 + 错因分类复盘"],["✍️ 写作","Task 2 完整输出 + 自查结构/语法"],["🗣 口语","25 分钟模拟 + 复述纠错"],["📚 词汇","35–40 个高频词组 + 复习"]]},"7.5":{"title":"7.5 目标拆解","hint":"进入冲高区，输出质量和表达细节必须每天打磨。","tasks":[["🎧 听力","1 套限时 + 复听薄弱题型"],["📖 阅读","1 套文章组合 + 段落定位训练"],["✍️ 写作","Task 1 / Task 2 至少完成 1 个完整高质量版本"],["🗣 口语","30 分钟高频话题 + 高级表达替换"],["📚 词汇","40 个学术词/搭配 + 旧词复盘"]]},"8.0":{"title":"8.0 目标拆解","hint":"每天训练都要接近正式考试强度。","tasks":[["🎧 听力","1 套完整限时 + 细节错题二刷"],["📖 阅读","整套限时训练或 2 篇高强度文章"],["✍️ 写作","完整输出 1 篇并精修逻辑/词汇/语法"],["🗣 口语","30–40 分钟模拟对话 + 自我纠偏"],["📚 词汇","40–50 个高频搭配 + 输出复述"]]}},
+    defaultMethods: {"listening":{"title":"听力方法库","blocks":[{"title":"精听七步法","steps":["先盲听一遍：不看原文，先完整听，判断主题、场景、说话人关系，记录自己真正听不出来的位置。","逐句听写关键词：按句暂停，先抓主干信息，不求一字不差，先写出名词、动词、数字、地点、转折词。","反复定位没听出的点：对卡住的地方回放 2–3 次，判断是连读、弱读、吞音、重音转移，还是词根本不认识。","对照原文查缺口：打开文本，把自己漏掉和听错的地方全部标出来，尤其看为什么会错。","整理错因：把错误分成词汇不认识、发音没反应、语块不熟、注意力断线、拼写错误。","跟读 / 跟录音复述：跟着原音读，模仿重音、停顿、连读，尽量做到嘴巴跟得上耳朵。","隔天再回听一遍：第二天重听同一段，检查自己是否真的听懂了，而不是只是看懂了文本。"],"links":[]},{"title":"Section 1–2 重点","steps":["重点抓数字、日期、拼写、姓名、地址等细节。","训练边听边拼写和快速定位表格 / 表单空格。","熟悉场景词：租房、旅游、课程、活动咨询。"],"links":[]},{"title":"Section 3–4 重点","steps":["关注转折、对比、观点变化和讲座结构。","先看题干，预测关键词与信息分布。","遇到长句先抓主干，别在局部卡太久。"],"links":[]}]},"reading":{"title":"阅读方法库","blocks":[{"title":"判断题（T/F/NG）","steps":["先回题干定位关键词，再去原文找依据句。","注意绝对化表达、范围变化、时态变化。","不要靠印象答题，必须找到证据。"],"links":[]},{"title":"匹配题 / 段落信息题","steps":["先读选项，提取关键词和主题词。","回原文按段扫读，抓段落核心信息。","遇到同义替换时要停下来确认，不要只认原词。"],"links":[]},{"title":"标题匹配","steps":["先概括每段主旨，再看选项。","不要被细节例子带偏，标题匹配看的是“这一段主要讲什么”。","先排除明显不符的标题，再选最贴切的。"],"links":[]},{"title":"填空 / 句子完成","steps":["先看空前后语法结构，判断词性。","定位原文时关注同义替换和上下文逻辑。","检查拼写、单复数、大小写要求。"],"links":[]}]},"writing":{"title":"写作方法库","blocks":[{"title":"Task 1 流程","steps":["先判断题型：折线图、柱图、表格、流程图、地图。","用 2–3 分钟找总体趋势或主要变化，先写 overview。","再决定如何分段，确保细节段有清晰比较。"],"links":[]},{"title":"Task 2 流程","steps":["先审题，判断是 opinion / discussion / problem-solution / mixed。","用 3–5 分钟列提纲，明确立场和每段论点。","写作时优先保证结构完整、论证清楚，再追求高级表达。"],"links":[]},{"title":"写后自查清单","steps":["有没有跑题或只讲了一面？","段落之间连接是否自然？","有没有明显语法错误和低级拼写错误？","词汇是否重复过多，是否有更自然表达？"],"links":[]}]},"speaking":{"title":"口语方法库","blocks":[{"title":"Part 1 短答","steps":["回答自然、直接，不必背太长。","每题 2–4 句，给出一个小理由或例子。","重点练流利度和自然反应。"],"links":[]},{"title":"Part 2 长答","steps":["先用提示卡快速列 3–4 个点。","回答时保证说满 2 分钟，避免太快结束。","训练“描述 + 细节 + 感受 + 延伸”结构。"],"links":[]},{"title":"Part 3 深入讨论","steps":["先给观点，再解释原因，最好补一个例子。","不要只答 yes/no，要体现展开能力。","遇到抽象问题时，先从生活经验切入再上升。"],"links":[]}]}}
+  },
+  toefl: {
+    name: 'TOEFL 托福',
+    storageKey: 'toefl-supervision-system-v1',
+    scoreType: 'points', // 0-30 per section, total 120
+    scoreOptions: ['80','90','100','105','110','115'],
+    defaultScore: '100',
+    scoreStep: 1, scoreMin: 0, scoreMax: 30,
+    subjects: ['reading','listening','speaking','writing'],
+    subjectMap: {"reading":{"label":"阅读","emoji":"📖"},"listening":{"label":"听力","emoji":"🎧"},"speaking":{"label":"口语","emoji":"🗣"},"writing":{"label":"写作","emoji":"✍️"},"vocab":{"label":"词汇","emoji":"📚"},"mock":{"label":"模考","emoji":"📝"}},
+    tabDefs: [["overview","今日状态"],["reading","阅读学习"],["listening","听力学习"],["speaking","口语学习"],["writing","写作学习"],["tasks","任务管理"],["calendar","待办日历"],["errors","错题分析"],["mocks","模考节奏管理"],["vocab","词汇学习"],["stats","统计分析"]],
+    goalConfigs: {"80":{"title":"80 分目标拆解","hint":"先稳住阅读和听力基本分，写作口语保底。","tasks":[["📖 阅读","1 篇精读 + 错题分析（30 分钟）"],["🎧 听力","1 个 Conversation + 1 个 Lecture 精听"],["🗣 口语","Task 1–4 各练 1 遍（20 分钟）"],["✍️ 写作","Independent 或 Integrated 二选一输出"],["📚 词汇","30 个学术词 + 复习"]]},"90":{"title":"90 分目标拆解","hint":"阅读听力冲 25+，口语写作稳 20+。","tasks":[["📖 阅读","1 套阅读限时 + 错题复盘"],["🎧 听力","1 套听力 + 笔记训练"],["🗣 口语","录音练习 + 回听纠错（25 分钟）"],["✍️ 写作","1 篇完整输出 + 结构自查"],["📚 词汇","35 个学术词/搭配 + 复习"]]},"100":{"title":"100 分目标拆解","hint":"每科均衡推进，阅读听力 27+，口语写作 23+。","tasks":[["📖 阅读","1 套限时 + 精读错题段落"],["🎧 听力","1 套限时 + 精听错题 Lecture"],["🗣 口语","全套 Task 1–4 模拟 + 录音"],["✍️ 写作","Integrated + Independent 各 1 篇"],["📚 词汇","40 个学术词 + 输出练习"]]},"105":{"title":"105 分目标拆解","hint":"阅读听力冲满分区，口语写作 25+。","tasks":[["📖 阅读","整套限时 + 推断题/修辞目的题专项"],["🎧 听力","整套限时 + Lecture 笔记优化"],["🗣 口语","30 分钟模拟 + 高级表达替换"],["✍️ 写作","高质量输出 + 逻辑/用词精修"],["📚 词汇","40 个高频搭配 + 同义替换"]]},"110":{"title":"110 分目标拆解","hint":"每科 28+ 目标，细节决定成败。","tasks":[["📖 阅读","整套限时 + 错题归零复盘"],["🎧 听力","整套限时 + 细节题二刷"],["🗣 口语","全套模拟 + 流利度/逻辑打磨"],["✍️ 写作","双篇输出 + 语法零错误目标"],["📚 词汇","50 个高级搭配 + 输出复述"]]},"115":{"title":"115 分目标拆解","hint":"接近满分，每天训练接近考试强度。","tasks":[["📖 阅读","整套限时 + 全对目标"],["🎧 听力","整套限时 + 全对目标"],["🗣 口语","全套模拟 + 完美表达打磨"],["✍️ 写作","双篇高质量 + 范文对比分析"],["📚 词汇","50+ 高级表达 + 输出内化"]]}},
+    defaultMethods: {"reading":{"title":"阅读方法库","blocks":[{"title":"精读策略","steps":["先读首尾段和每段首句，建立文章框架。","做题时回文定位，不要凭记忆。","推断题和修辞目的题重点关注上下文逻辑。"],"links":[]},{"title":"限时训练","steps":["每篇 18 分钟严格限时。","先易后难，不在单题卡超过 1 分钟。","做完检查插入题和总结题。"],"links":[]}]},"listening":{"title":"听力方法库","blocks":[{"title":"笔记法","steps":["记关键词不记整句，用缩写和符号。","重点记转折、举例、对比、因果。","Lecture 注意教授的态度和重复强调的点。"],"links":[]},{"title":"Conversation 技巧","steps":["注意学生的问题和教授/工作人员的建议。","关注态度题：说话人的语气和隐含意思。","选项中过于绝对的通常是错的。"],"links":[]}]},"speaking":{"title":"口语方法库","blocks":[{"title":"Independent (Task 1)","steps":["15 秒准备：快速列 2 个理由 + 1 个例子。","45 秒回答：观点 → 理由1 + 细节 → 理由2 + 细节。","练习流利度，避免长停顿。"],"links":[]},{"title":"Integrated (Task 2–4)","steps":["听力时重点记要点和细节。","回答时先概括阅读/听力内容，再整合。","用信号词连接：according to, the professor explains, for example。"],"links":[]}]},"writing":{"title":"写作方法库","blocks":[{"title":"Integrated Writing","steps":["阅读时记 3 个主要论点。","听力时记教授如何反驳每个论点。","写作时逐点对比：阅读说…但教授认为…"],"links":[]},{"title":"Independent Writing / Academic Discussion","steps":["快速确定立场，列 2–3 个论点。","每段：论点 → 解释 → 具体例子。","最后 3 分钟检查语法和拼写。"],"links":[]}]}}
+  }
+};
+
+// Dynamic config based on selected exam
+let STORAGE_KEY, GOAL_CONFIGS, DEFAULT_METHODS, SUBJECT_MAP, TAB_DEFS;
+function applyExamConfig(examType) {
+  const cfg = EXAM_CONFIGS[examType] || EXAM_CONFIGS.ielts;
+  currentExamType = examType;
+  localStorage.setItem('supervision-exam-type', examType);
+  STORAGE_KEY = cfg.storageKey;
+  GOAL_CONFIGS = cfg.goalConfigs;
+  DEFAULT_METHODS = cfg.defaultMethods;
+  SUBJECT_MAP = {...cfg.subjectMap};
+  TAB_DEFS = cfg.tabDefs;
+  // Update title
+  const titleEl = document.getElementById('systemTitle');
+  if (titleEl) titleEl.textContent = cfg.name + ' 监督系统';
+  document.title = cfg.name + ' 监督系统';
+  // Update score selector options
+  const scoreSelect = document.getElementById('targetScoreSelect');
+  if (scoreSelect) {
+    scoreSelect.innerHTML = cfg.scoreOptions.map(s => '<option value="' + s + '">' + s + '</option>').join('');
+  }
+  // Update mock score inputs
+  ['mockOverall','mockListening','mockReading','mockWriting','mockSpeaking'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.step = cfg.scoreStep; el.min = cfg.scoreMin; el.max = cfg.scoreType === 'band' ? cfg.scoreMax : (id === 'mockOverall' ? 120 : cfg.scoreMax); }
+  });
+  // Update subject selects
+  ['taskType','errSkill','mockSkill'].forEach(selId => {
+    const sel = document.getElementById(selId);
+    if (!sel) return;
+    const extra = selId === 'mockSkill' ? '<option value="full">整套模考</option>' : '';
+    const vocabOpt = selId !== 'mockSkill' ? '<option value="vocab">' + (SUBJECT_MAP.vocab?.emoji||'📚') + ' ' + (SUBJECT_MAP.vocab?.label||'词汇') + '</option>' : '';
+    const mockOpt = selId === 'taskType' ? '<option value="mock">' + (SUBJECT_MAP.mock?.emoji||'📝') + ' ' + (SUBJECT_MAP.mock?.label||'模考') + '</option>' : '';
+    sel.innerHTML = extra + cfg.subjects.map(s => '<option value="' + s + '">' + (cfg.subjectMap[s]?.emoji||'') + ' ' + (cfg.subjectMap[s]?.label||s) + '</option>').join('') + vocabOpt + mockOpt;
+  });
+  // Update vocab category select
+  const vocabCat = document.getElementById('studyTrackCategory');
+  if (vocabCat) {
+    vocabCat.innerHTML = cfg.subjects.map(s => '<option value="' + (cfg.subjectMap[s]?.label||s) + '">' + (cfg.subjectMap[s]?.label||s) + '</option>').join('') + '<option value="综合">综合</option>';
+  }
+}
+applyExamConfig(currentExamType);
+function getSubjects(){ return (EXAM_CONFIGS[currentExamType]||EXAM_CONFIGS.ielts).subjects; }
+const ACHIEVEMENTS = [{"key": "first_task", "name": "\u5f00\u5f20\u8bb0\u5f55", "desc": "\u7b2c\u4e00\u6b21\u5b8c\u6210\u4efb\u52a1", "icon": "\u2705", "group": "good"}, {"key": "focus_2h", "name": "\u8fdb\u5165\u72b6\u6001", "desc": "\u7d2f\u8ba1\u4e13\u6ce8 2 \u5c0f\u65f6", "icon": "\u23f1\ufe0f", "group": "warn"}, {"key": "focus_10h", "name": "\u7a33\u5b9a\u8f93\u51fa", "desc": "\u7d2f\u8ba1\u4e13\u6ce8 10 \u5c0f\u65f6", "icon": "\ud83d\udd25", "group": "warn"}, {"key": "review_1", "name": "\u5f53\u5929\u590d\u76d8", "desc": "\u7b2c\u4e00\u6b21\u5b8c\u6210\u590d\u76d8", "icon": "\ud83d\udcd4", "group": "good"}, {"key": "review_7", "name": "\u590d\u76d8\u6210\u4e60\u60ef", "desc": "\u8fde\u7eed 7 \u5929\u5b8c\u6210\u590d\u76d8", "icon": "\ud83e\udde0", "group": "good"}, {"key": "streak_3", "name": "\u8fde\u7eed\u63a8\u8fdb", "desc": "\u8fde\u7eed 3 \u4e2a\u6709\u6548\u5b66\u4e60\u65e5", "icon": "\ud83d\udcc6", "group": "good"}, {"key": "streak_7", "name": "\u7a33\u5b9a\u575a\u6301", "desc": "\u8fde\u7eed 7 \u4e2a\u6709\u6548\u5b66\u4e60\u65e5", "icon": "\ud83c\udfc5", "group": "good"}, {"key": "perfect_day", "name": "\u5355\u65e5\u5168\u63a8\u8fdb", "desc": "\u5355\u65e5\u5b8c\u6210\u542c\u8bf4\u8bfb\u5199\u8bcd\u4e94\u7c7b\u4efb\u52a1", "icon": "\ud83d\udc51", "group": "warn"}, {"key": "method_saved", "name": "\u65b9\u6cd5\u5f52\u6863", "desc": "\u4fdd\u5b58\u8fc7\u4e00\u6b21\u81ea\u5df1\u7684\u65b9\u6cd5\u5e93", "icon": "\ud83d\uddc2\ufe0f", "group": "bad"}, {"key": "links_added", "name": "\u8d44\u6e90\u6574\u7406\u8005", "desc": "\u65b9\u6cd5\u5e93\u7d2f\u8ba1\u6dfb\u52a0 3 \u4e2a\u94fe\u63a5", "icon": "\ud83d\udd17", "group": "good"}, {"key": "error_first", "name": "\u9519\u9898\u8ffd\u8e2a", "desc": "\u65b0\u589e 1 \u6761\u9519\u9898\u5206\u6790", "icon": "\ud83e\udde9", "group": "bad"}, {"key": "mock_first", "name": "\u7b2c\u4e00\u6b21\u6a21\u8003", "desc": "\u8bb0\u5f55 1 \u6b21\u6a21\u8003", "icon": "\ud83d\udcdd", "group": "warn"}, {"key": "vocab_20", "name": "\u590d\u4e60\u5f00\u4ed3", "desc": "\u65b0\u589e 5 \u4e2a\u590d\u4e60\u677f\u5757", "icon": "\ud83d\udcda", "group": "good"}];
+const QUOTES = ["\u4eca\u5929\u591a\u4e00\u70b9\u4e13\u6ce8\uff0c\u8003\u8bd5\u90a3\u5929\u5c11\u4e00\u70b9\u614c\u5f20\u3002", "\u4f60\u4e0d\u662f\u5728\u7b49\u72b6\u6001\uff0c\u4f60\u662f\u5728\u5236\u9020\u5206\u6570\u3002", "\u76ee\u6807\u5206\u4e0d\u662f\u60f3\u51fa\u6765\u7684\uff0c\u662f\u4e00\u5c0f\u65f6\u4e00\u5c0f\u65f6\u5806\u51fa\u6765\u7684\u3002", "\u73b0\u5728\u5077\u7684\u61d2\uff0c\u90fd\u4f1a\u5728\u8003\u573a\u4e0a\u53d8\u6210\u7a7a\u767d\u3002", "\u4eca\u5929\u7684\u6bcf\u4e00\u6b21\u5f00\u53e3\u3001\u843d\u7b14\u3001\u7cbe\u542c\uff0c\u90fd\u4f1a\u53cd\u54fa\u603b\u5206\u3002"];
+const CAPTIONS = ["\u5148\u5f00\u59cb\uff0c\u518d\u4f18\u5316\u3002", "\u4eca\u5929\u5b8c\u6210\u4e00\u70b9\uff0c\u4e5f\u6bd4\u660e\u5929\u7126\u8651\u4e00\u6574\u5929\u5f3a\u3002", "\u505a\u9898\u53ea\u662f\u5f00\u59cb\uff0c\u590d\u76d8\u624d\u51b3\u5b9a\u4f60\u80fd\u4e0d\u80fd\u6da8\u5206\u3002", "\u522b\u7b49\u5b8c\u7f8e\u8ba1\u5212\uff0c\u5148\u628a\u4eca\u5929\u63a8\u8fdb\u3002", "\u7a33\u5b9a\u6bd4\u7206\u53d1\u66f4\u91cd\u8981\uff0c\u8fde\u7eed\u6bd4\u51b2\u52a8\u66f4\u91cd\u8981\u3002", "\u4f60\u4eca\u5929\u7559\u4e0b\u7684\u8bb0\u5f55\uff0c\u5c31\u662f\u4ee5\u540e\u6700\u6e05\u695a\u7684\u8fdb\u6b65\u8bc1\u636e\u3002"];
+const VOCAB_INTERVALS = [1,2,4,7,15,30];
+
+let D = {};
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let activeTab = 'overview';
+let dragTabKey = null;
+let pomodoroInterval = null;
+let pomodoroRemaining = 25 * 60;
+let activePomodoroStartedAt = null;
+let activeFocusTaskId = null;
+let toastTimer = null;
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function todayStr(offset=0){ const d = new Date(); d.setDate(d.getDate()+offset); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function fullDateTime(ts=Date.now()){ const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+function addDays(dateStr, days){ const d = new Date(dateStr+'T00:00:00'); d.setDate(d.getDate()+days); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function toast(msg){ const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove('show'),2200); }
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(D)); }
+function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
+
+function initDefault(){
+  D = {
+    goal:{ targetScore:'6.5', examDate:'' },
+    tasks:{},
+    reviews:{},
+    focusSessions:[],
+    methods: clone(DEFAULT_METHODS),
+    errors:[],
+    mocks:[],
+    studyTracks:[],
+    unlockedAchievements:[],
+    tabOrder: TAB_DEFS.map(t=>t[0]),
+    meta:{ createdAt:Date.now(), methodSavedAt:null }
+  };
+}
+function load(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw){ initDefault(); save(); return; }
+  try{ D = JSON.parse(raw); }catch(e){ initDefault(); save(); return; }
+  D.goal ||= { targetScore:'6.5', examDate:'' };
+  D.tasks ||= {};
+  D.reviews ||= {};
+  D.focusSessions ||= [];
+  D.errors ||= [];
+  D.errors = D.errors.map(x=>({ loopStatus:'new', reviewDate:'', reviewMethod:'', reviewResult:'', reviewedAt:null, ...x }));
+  D.mocks ||= [];
+  D.studyTracks ||= [];
+  D.methods ||= clone(DEFAULT_METHODS);
+  D.unlockedAchievements ||= [];
+  D.tabOrder ||= TAB_DEFS.map(t=>t[0]);
+  D.meta ||= { createdAt:Date.now(), methodSavedAt:null };
+  ensureMethodShape();
+  save();
+}
+function ensureDay(day=todayStr()){ D.tasks[day] ||= []; D.reviews[day] ||= { best:'', improve:'', summary:'', savedAt:null }; }
+function ensureMethodShape(){
+  getSubjects().forEach(subject=>{
+    if(!D.methods[subject]) D.methods[subject] = clone(DEFAULT_METHODS[subject] || {title:subject,blocks:[]});
+    D.methods[subject].title ||= DEFAULT_METHODS[subject].title;
+    D.methods[subject].blocks ||= clone(DEFAULT_METHODS[subject].blocks);
+    D.methods[subject].blocks.forEach((b, idx)=>{ b.title ||= DEFAULT_METHODS[subject].blocks[idx]?.title || `模块 ${idx+1}`; b.steps ||= []; b.links ||= []; });
+  });
+}
+function getGoalConfig(score){ return GOAL_CONFIGS[score] || GOAL_CONFIGS['6.5']; }
+function getCountdownText(){
+  const examDate = D.goal.examDate;
+  if(!examDate) return {main:'未设置', sub:'设置考试日期后自动计算'};
+  const target = new Date(examDate + 'T00:00:00');
+  const now = new Date();
+  const diff = Math.ceil((target - new Date(now.getFullYear(), now.getMonth(), now.getDate()))/86400000);
+  if(diff > 0) return {main:`${diff} 天`, sub:`考试日期：${examDate}`};
+  if(diff === 0) return {main:'今天考试', sub:`考试日期：${examDate}`};
+  return {main:'已过期', sub:`考试日期：${examDate}`};
+}
+function getDayTasks(day=todayStr()){ ensureDay(day); return D.tasks[day]; }
+function getDayCompletedTasks(day=todayStr()){ return getDayTasks(day).filter(t=>t.status==='done').length; }
+function getTotalFocusMinutes(data=D){ return (data.focusSessions||[]).reduce((a,b)=>a+(b.durationMinutes||0),0); }
+function getDayFocusMinutes(day=todayStr()){ let total = D.focusSessions.filter(x=>x.dateStr===day).reduce((a,b)=>a+(b.durationMinutes||0),0); if(activePomodoroStartedAt && day===todayStr()) total += Math.floor((Date.now()-activePomodoroStartedAt)/60000); return total; }
+function hasReview(day=todayStr()){ const r = D.reviews[day]; return !!(r && r.savedAt && (r.best || r.improve || r.summary)); }
+function taskDoneBySubject(day){ const out = {listening:0,reading:0,writing:0,speaking:0,vocab:0,mock:0}; getDayTasks(day).forEach(t=>{ if(t.status==='done') out[t.type] = (out[t.type]||0)+1; }); return out; }
+function isEffectiveDay(day){ const completedTypes = ['listening','reading','writing','speaking','vocab'].filter(k=>taskDoneBySubject(day)[k] > 0).length; return getDayFocusMinutes(day) >= 90 && hasReview(day) && completedTypes >= 4; }
+function calculateStreak(data=D){ let streak=0; for(let i=0;i<3650;i++){ const d=todayStr(-i); if(isEffectiveDay(d)) streak++; else break; } return streak; }
+function calculateReviewStreak(data=D){ let streak=0; for(let i=0;i<3650;i++){ const d=todayStr(-i); const r=data.reviews[d]; if(r && r.savedAt && (r.best||r.improve||r.summary)) streak++; else break; } return streak; }
+function hasPerfectDay(data=D){ return Object.keys(data.tasks).some(day=>{ const map={listening:0,reading:0,writing:0,speaking:0,vocab:0}; data.tasks[day].forEach(t=>{ if(t.status==='done' && map.hasOwnProperty(t.type)) map[t.type]++; }); return Object.values(map).every(v=>v>0); }); }
+function executionRate(day=todayStr()){ const total = getDayTasks(day).length; const done = getDayCompletedTasks(day); const taskRate = total ? (done/total)*70 : 0; const focusRate = Math.min(30, getDayFocusMinutes(day)/120*30); return Math.max(0, Math.round(taskRate + focusRate)); }
+function pressureTag(rate){ if(rate >= 85) return {text:'高质量推进', cls:'good'}; if(rate >= 60) return {text:'基本合格', cls:'warn'}; return {text:'危险，需补救', cls:'bad'}; }
+function dueReviewNodes(day=todayStr()){
+  const nodes = [];
+  (D.studyTracks||[]).forEach(track=>{
+    if(track.status !== 'reviewing') return;
+    VOCAB_INTERVALS.forEach((gap, idx)=>{
+      const dueDate = addDays(track.learnedDate, gap);
+      if(dueDate <= day && !track.completedRounds.includes(idx+1)) nodes.push({trackId:track.id, name:track.name, category:track.category, round:idx+1, dueDate});
+    });
+  });
+  return nodes.sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+}
+function countAllMethodLinks(data=D){ return getSubjects().reduce((acc,s)=>acc + (data.methods?.[s]?.blocks||[]).reduce((a,b)=>a + ((b.links||[]).length),0),0); }
+
+function checkAchievements(){
+  const unlockIf = (key, cond)=>{ if(cond && !D.unlockedAchievements.includes(key)){ D.unlockedAchievements.push(key); const a = ACHIEVEMENTS.find(x=>x.key===key); if(a) showAchievement(a); } };
+  unlockIf('first_task', Object.values(D.tasks).flat().some(t=>t.status==='done'));
+  unlockIf('focus_2h', getTotalFocusMinutes(D) >= 120);
+  unlockIf('focus_10h', getTotalFocusMinutes(D) >= 600);
+  unlockIf('review_1', Object.values(D.reviews).some(r=>r && r.savedAt));
+  unlockIf('review_7', calculateReviewStreak(D) >= 7);
+  unlockIf('streak_3', calculateStreak(D) >= 3);
+  unlockIf('streak_7', calculateStreak(D) >= 7);
+  unlockIf('perfect_day', hasPerfectDay(D));
+  unlockIf('method_saved', !!(D.meta && D.meta.methodSavedAt));
+  unlockIf('links_added', countAllMethodLinks(D) >= 3);
+  unlockIf('error_first', D.errors.length >= 1);
+  unlockIf('mock_first', D.mocks.length >= 1);
+  unlockIf('vocab_20', D.studyTracks.length >= 5);
+  save();
+}
+function showAchievement(a){
+  document.getElementById('popupTitle').textContent = a.name;
+  document.getElementById('popupDesc').textContent = a.desc;
+  document.getElementById('achievementPopup').classList.add('show');
+}
+
+function renderTabs(){
+  const container = document.getElementById('tabsContainer');
+  container.innerHTML = '';
+  D.tabOrder.forEach(key=>{
+    const def = TAB_DEFS.find(t=>t[0]===key);
+    if(!def) return;
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (activeTab===key ? ' active' : '');
+    btn.textContent = def[1];
+    btn.dataset.tab = key;
+    btn.draggable = true;
+    btn.onclick = ()=>switchTab(key);
+    btn.addEventListener('dragstart', ()=>{ dragTabKey = key; btn.classList.add('dragging'); });
+    btn.addEventListener('dragend', ()=>{ dragTabKey = null; btn.classList.remove('dragging'); });
+    btn.addEventListener('dragover', e=>{ e.preventDefault(); });
+    btn.addEventListener('drop', e=>{ e.preventDefault(); reorderTabs(dragTabKey, key); });
+    container.appendChild(btn);
+  });
+}
+function reorderTabs(fromKey, toKey){
+  if(!fromKey || !toKey || fromKey===toKey) return;
+  const arr = D.tabOrder.slice();
+  const fromIdx = arr.indexOf(fromKey), toIdx = arr.indexOf(toKey);
+  if(fromIdx<0 || toIdx<0) return;
+  arr.splice(fromIdx,1); arr.splice(toIdx,0,fromKey);
+  D.tabOrder = arr; save(); renderTabs();
+}
+function switchTab(key){
+  activeTab = key;
+  document.querySelectorAll('.section').forEach(sec=>sec.classList.remove('active'));
+  const target = document.getElementById('section-'+key);
+  if(target) target.classList.add('active');
+  renderTabs();
+}
+
+
+function syncErrorPartHint(){
+  const skill = document.getElementById('errSkill').value;
+  const partLabel = document.getElementById('errPartLabel');
+  const partInput = document.getElementById('errPart');
+  const setInput = document.getElementById('errSet');
+  const typeInput = document.getElementById('errType');
+  const qInput = document.getElementById('errQuestion');
+  const causeInput = document.getElementById('errCause');
+  const actionInput = document.getElementById('errAction');
+
+  if(skill==='reading'){
+    partLabel.textContent = '哪一部分';
+    partInput.placeholder = '例如：Section 1 / Section 2 / Section 3';
+    setInput.placeholder = '例如：剑17 Test 2 / 某套阅读训练';
+    typeInput.placeholder = '例如：判断题 / 匹配题 / 标题匹配 / 填空';
+    qInput.placeholder = '填写具体题号、题干、你的错误答案，或你卡住的依据句。';
+    causeInput.placeholder = '例如：没找准依据句、同义替换没识别、长难句没看懂。';
+    actionInput.placeholder = '例如：重找依据句、分类记录错因、限时重做同题型。';
+  }else if(skill==='listening'){
+    partLabel.textContent = '哪一部分';
+    partInput.placeholder = '例如：Section 1 / Section 2 / Section 3 / Section 4';
+    setInput.placeholder = '例如：剑17 Test 2 / 某套听力训练';
+    typeInput.placeholder = '例如：填空题 / 地图题 / 选择题 / 匹配题';
+    qInput.placeholder = '填写题目、音频场景、你漏听或听错的关键词。';
+    causeInput.placeholder = '例如：拼写错误、弱读连读没反应、卡在局部导致漏听。';
+    actionInput.placeholder = '例如：回听 3 次、对照原文、隔天再精听一遍。';
+  }else if(skill==='writing'){
+    partLabel.textContent = '哪一部分';
+    partInput.placeholder = '例如：Task 1 / Task 2';
+    setInput.placeholder = '例如：某次写作练习 / 模考写作';
+    typeInput.placeholder = '例如：柱图 / 讨论类 / 观点类 / 问题解决类';
+    qInput.placeholder = '填写题目要求、你的写作问题，或老师/自己发现的错误。';
+    causeInput.placeholder = '例如：审题偏了、overview 不清晰、论证展开不足。';
+    actionInput.placeholder = '例如：重写提纲、补写 overview、重写主体段。';
+  }else{
+    partLabel.textContent = '哪一部分';
+    partInput.placeholder = '例如：Part 1 / Part 2 / Part 3';
+    setInput.placeholder = '例如：某次口语模拟 / 题库练习';
+    typeInput.placeholder = '例如：人物类 / 地点类 / 抽象讨论 / 高频话题';
+    qInput.placeholder = '填写问题、你当时的回答卡点、录音里暴露的问题。';
+    causeInput.placeholder = '例如：说不满、逻辑展开不足、重复词过多、发音卡顿。';
+    actionInput.placeholder = '例如：录音复盘、补素材、按 Part 重新练一轮。';
+  }
+}
+
+function syncMockHint(){
+  const skillEl = document.getElementById('mockSkill');
+  if(!skillEl) return;
+  const skill = skillEl.value;
+  const setInput = document.getElementById('mockSet');
+  const note = document.getElementById('mockNote');
+  const overall = document.getElementById('mockOverall');
+  const listening = document.getElementById('mockListening');
+  const reading = document.getElementById('mockReading');
+  const writing = document.getElementById('mockWriting');
+  const speaking = document.getElementById('mockSpeaking');
+  if(!setInput || !note || !overall || !listening || !reading || !writing || !speaking) return;
+
+  if(skill==='full'){
+    setInput.placeholder = '例如：剑17 Test 3 / 一次完整四科模拟';
+    note.placeholder = '记录这次整套模考中最拖后腿的单项、时间分配问题和下次要修正的点。';
+    overall.placeholder = '整套模考总分';
+    listening.placeholder = '听力分';
+    reading.placeholder = '阅读分';
+    writing.placeholder = '写作分';
+    speaking.placeholder = '口语分';
+  }else if(skill==='listening'){
+    setInput.placeholder = '例如：剑17 Test 3 听力 / 某次听力模考';
+    note.placeholder = '记录错题题型、Section 薄弱点、拼写/漏听/地图题问题。';
+    overall.placeholder = '单科可不填';
+    listening.placeholder = '本次听力分';
+    reading.placeholder = '若无则留空';
+    writing.placeholder = '若无则留空';
+    speaking.placeholder = '若无则留空';
+  }else if(skill==='reading'){
+    setInput.placeholder = '例如：剑17 Test 3 阅读 / 某次阅读模考';
+    note.placeholder = '记录 Section 薄弱点、判断题/匹配题错误和时间问题。';
+    overall.placeholder = '单科可不填';
+    listening.placeholder = '若无则留空';
+    reading.placeholder = '本次阅读分';
+    writing.placeholder = '若无则留空';
+    speaking.placeholder = '若无则留空';
+  }else if(skill==='writing'){
+    setInput.placeholder = '例如：Task 1+2 写作模考 / 某次写作模拟';
+    note.placeholder = '记录 Task 1 或 Task 2 的结构、审题、语言问题。';
+    overall.placeholder = '单科可不填';
+    listening.placeholder = '若无则留空';
+    reading.placeholder = '若无则留空';
+    writing.placeholder = '本次写作分';
+    speaking.placeholder = '若无则留空';
+  }else{
+    setInput.placeholder = '例如：口语全真模拟 / 某次 Part 1-3 模拟';
+    note.placeholder = '记录 Part 1-3 的流利度、展开、发音和素材问题。';
+    overall.placeholder = '单科可不填';
+    listening.placeholder = '若无则留空';
+    reading.placeholder = '若无则留空';
+    writing.placeholder = '若无则留空';
+    speaking.placeholder = '本次口语分';
+  }
+}
+
+
+function getExamPhase(){
+  const examDate = D.goal.examDate;
+  if(!examDate) return {name:'未设置考试日期', days:null, focus:'先确定考试日期', advice:'建议先定下一个明确的考试日期，否则很难做阶段化训练。', pill:'bad'};
+  const target = new Date(examDate + 'T00:00:00');
+  const now = new Date(todayStr() + 'T00:00:00');
+  const days = Math.ceil((target - now)/86400000);
+  if(days > 56) return {name:'基础构建期', days, focus:'建立方法、补基础、形成稳定节奏', advice:'这个阶段别急着天天追模考分数，重点是把听说读写的方法跑顺，把高频错因固定下来。', pill:'good'};
+  if(days > 28) return {name:'强化训练期', days, focus:'题型突破、错题回炉、稳定单项', advice:'这个阶段要开始把训练从“做了多少”转成“错因修掉多少”，每周至少做一次有记录的模考。', pill:'warn'};
+  if(days > 10) return {name:'模考冲刺期', days, focus:'整套节奏、时间分配、单项补短', advice:'这个阶段要接近正式考试节奏，整套训练和模考趋势判断比零碎练习更重要。', pill:'warn'};
+  if(days >= 0) return {name:'考前维稳期', days, focus:'稳定状态、减少新坑、维持手感', advice:'这个阶段不适合大改方法，重点是保持节奏、回看高频错因、维持听说读写手感。', pill:'bad'};
+  return {name:'考试日期已过', days, focus:'请重新设置考试日期', advice:'当前考试日期已过，请更新目标考试日期。', pill:'bad'};
+}
+function computeMockAnalytics(){
+  const mocks = D.mocks || [];
+  if(!mocks.length) return null;
+  const numeric = mocks.filter(m=>[m.listening,m.reading,m.writing,m.speaking,m.overall].some(v=>Number(v)>0));
+  if(!numeric.length) return null;
+  const sorted = numeric.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const recent = sorted.slice(-3);
+  const skillKeys = getSubjects();
+  const skillNames = {listening:'听力',reading:'阅读',writing:'写作',speaking:'口语'};
+  const avgs = {};
+  const ranges = {};
+  skillKeys.forEach(k=>{
+    const vals = recent.map(x=>Number(x[k]||0)).filter(v=>v>0);
+    if(vals.length){
+      avgs[k] = vals.reduce((a,b)=>a+b,0)/vals.length;
+      ranges[k] = Math.max(...vals) - Math.min(...vals);
+    }
+  });
+  const weakest = Object.keys(avgs).sort((a,b)=>avgs[a]-avgs[b])[0] || null;
+  const volatile = Object.keys(ranges).sort((a,b)=>ranges[b]-ranges[a])[0] || null;
+  let trendText = '暂无';
+  if(recent.length >= 2){
+    const first = Number(recent[0].overall||0);
+    const last = Number(recent[recent.length-1].overall||0);
+    if(first && last){
+      const diff = (last - first).toFixed(1);
+      trendText = diff > 0 ? `最近上升 ${diff} 分` : diff < 0 ? `最近下降 ${Math.abs(diff)} 分` : '最近总分持平';
+    }
+  }
+  const lastOverall = Number(sorted[sorted.length-1].overall||0);
+  const target = Number(D.goal.targetScore||0);
+  let gap = '暂无';
+  if(target && lastOverall){
+    const diff = (target - lastOverall).toFixed(1);
+    gap = Number(diff) > 0 ? `还差 ${diff} 分` : `已达到 / 超过目标 ${Math.abs(Number(diff)).toFixed(1)} 分`;
+  }
+  let advice = '继续保持整套训练。';
+  if(weakest){
+    advice = `接下来 7 天优先补 ${skillNames[weakest]}。先做 2 次针对性训练，再安排 1 次带记录的模考。`;
+  }
+  if(volatile && ranges[volatile] >= 1){
+    advice += ` 同时注意 ${skillNames[volatile]} 波动较大，说明稳定性不足，需要重复同类型训练。`;
+  }
+  return {
+    trendText,
+    weakest: weakest ? skillNames[weakest] : '暂无',
+    volatile: volatile ? skillNames[volatile] : '暂无',
+    gap,
+    advice,
+    recentCount: recent.length
+  };
+}
+function buildCoachAlerts(){
+  const alerts = [];
+  const todayTasks = getDayTasks();
+  const target = Number(D.goal.targetScore||0);
+  const analytics = computeMockAnalytics();
+  if(!D.goal.examDate) alerts.push('先设置考试日期，不然训练节奏会很虚。');
+  if(todayTasks.length===0) alerts.push('今天还没有任务，先生成一套目标标准任务。');
+  if(getDayFocusMinutes() < 60) alerts.push('今天专注时长偏少，至少补到 60 分钟以上。');
+  if(!hasReview(todayStr()) && getDayCompletedTasks()>0) alerts.push('今天做了任务但还没写复盘，别让经验白白流失。');
+  if((D.errors||[]).filter(x=>x.loopStatus!=='resolved').length >= 8) alerts.push('未解决错题累计较多，别继续只刷新题，先清错题库存。');
+  if(target >= 7 && analytics && analytics.weakest==='写作') alerts.push('如果目标是 7 分及以上，写作拖后腿会特别明显，写作要提高频率。');
+  if(analytics && analytics.volatile!=='暂无') alerts.push(`最近 ${analytics.volatile} 波动较大，说明状态不稳定。`);
+  return alerts.slice(0,4);
+}
+
+
+
+function mapSkillToType(skillName){
+  if(skillName==='听力') return 'listening';
+  if(skillName==='阅读') return 'reading';
+  if(skillName==='写作') return 'writing';
+  if(skillName==='口语') return 'speaking';
+  return 'vocab';
+}
+
+function buildSevenDayPlan(){
+  const phase = getExamPhase();
+  const analytics = computeMockAnalytics();
+  const weakest = analytics && analytics.weakest && analytics.weakest!=='暂无' ? analytics.weakest : '';
+  const volatile = analytics && analytics.volatile && analytics.volatile!=='暂无' ? analytics.volatile : '';
+  const plan = [];
+
+  const weakestMap = {
+    '听力': [
+      ['听力弱项专项', '做 1 次听力专项训练，重点补你最近最差的 Section 或题型。'],
+      ['听力错题回炉', '把最近 1 套听力里的错题逐题回听，对照原文查漏。'],
+      ['听力稳定训练', '做 1 次限时听力，目标不是刷题量，而是稳住正确率。']
+    ],
+    '阅读': [
+      ['阅读弱项专项', '做 1 组阅读弱项题型训练，重点盯判断题 / 匹配题 / 标题匹配。'],
+      ['阅读依据句回找', '把最近阅读错题逐题回原文，重新定位依据句。'],
+      ['阅读限时训练', '做 1 次限时阅读训练，重点看时间是否压得住。']
+    ],
+    '写作': [
+      ['写作弱项专项', '完成 1 次写作专项训练，优先补最薄弱的 Task 或结构问题。'],
+      ['写作重写', '把最近 1 篇问题最大的作文重写一遍，只改最核心问题。'],
+      ['写作输出训练', '再完成 1 次完整输出，重点看结构和任务回应。']
+    ],
+    '口语': [
+      ['口语弱项专项', '做 1 次口语专项训练，优先补最不稳的 Part。'],
+      ['口语录音回听', '录 1 次完整回答并回听，标出卡顿和重复表达。'],
+      ['口语稳定训练', '再做 1 次模拟，重点保持流利度和展开完整性。']
+    ]
+  };
+
+  const weakestTasks = weakestMap[weakest] || [
+    ['弱项专项', '先补当前最弱单项。'],
+    ['错题回炉', '把最近问题最大的训练内容回炉一次。'],
+    ['稳定训练', '再做 1 次限时或模拟训练。']
+  ];
+
+  const volatileText = volatile && volatile!==weakest
+    ? `${volatile} 波动较大，本周要加 1 次稳定性训练。`
+    : '本周重点是把成绩下限稳住。';
+
+  if(phase.name==='未设置考试日期'){
+    return [
+      {day:1, title:'先定目标', detail:'先设置考试日期，明确备考周期。', type:'vocab'},
+      {day:2, title:'建立基线', detail:'完成 1 次单项测试或小模考，知道当前水平。', type:'mock'},
+      {day:3, title:'生成任务', detail:'按目标分生成标准任务，避免今天学明天停。', type:'vocab'},
+      {day:4, title:'听力推进', detail:'做 1 次听力训练并记录错因。', type:'listening'},
+      {day:5, title:'阅读推进', detail:'做 1 篇阅读并回找依据句。', type:'reading'},
+      {day:6, title:'写作或口语输出', detail:'至少完成 1 次真实输出，不要只输入。', type:'writing'},
+      {day:7, title:'阶段复盘', detail:'写复盘并安排下一周任务。', type:'vocab'}
+    ];
+  }
+
+  if(phase.name==='基础构建期'){
+    plan.push(
+      {day:1, title:'方法校准日', detail:'听说读写按你的方法库各推进 1 次，把流程跑顺。', type:'vocab'},
+      {day:2, title:'错题清库存', detail:'至少清掉 2 条高频错题，并安排回炉日期。', type:'vocab'},
+      {day:3, title:weakestTasks[0][0], detail:weakestTasks[0][1], type: weakest ? mapSkillToType(weakest) : 'vocab'},
+      {day:4, title:'输出训练日', detail:'写作或口语至少完成 1 次完整输出。', type:'writing'},
+      {day:5, title:'限时训练日', detail:'做 1 次限时训练，开始建立考试节奏。', type:'mock'},
+      {day:6, title:weakestTasks[1][0], detail:weakestTasks[1][1], type: weakest ? mapSkillToType(weakest) : 'vocab'},
+      {day:7, title:'本周复盘', detail:'整理最常见的 3 个错误，下周继续追打。', type:'vocab'}
+    );
+  } else if(phase.name==='强化训练期'){
+    plan.push(
+      {day:1, title:weakestTasks[0][0], detail:weakestTasks[0][1], type: weakest ? mapSkillToType(weakest) : 'vocab'},
+      {day:2, title:'整套节奏训练', detail:'完成 1 次完整或半套训练，开始拉高考试节奏感。', type:'mock'},
+      {day:3, title:weakestTasks[1][0], detail:weakestTasks[1][1], type: weakest ? mapSkillToType(weakest) : 'vocab'},
+      {day:4, title:'写作输出', detail:'Task 1 或 Task 2 完整输出 1 次，并做自查。', type:'writing'},
+      {day:5, title:'口语输出', detail:'完成 1 次录音模拟并回听。', type:'speaking'},
+      {day:6, title:'稳定性补强', detail:volatileText, type: volatile ? mapSkillToType(volatile) : 'vocab'},
+      {day:7, title:'周测 + 复盘', detail:'做 1 次周测或单项测验，并更新错题与任务。', type:'mock'}
+    );
+  } else if(phase.name==='模考冲刺期'){
+    plan.push(
+      {day:1, title:'整套模考', detail:'按真实考试节奏完成 1 次模考。', type:'mock'},
+      {day:2, title:'模考复盘', detail:'24 小时内完成模考复盘和错题回炉安排。', type:'vocab'},
+      {day:3, title:weakestTasks[0][0], detail:`针对模考结果，${weakestTasks[0][1]}`, type: weakest ? mapSkillToType(weakest) : 'vocab'},
+      {day:4, title:'稳定性训练', detail:volatileText, type: volatile ? mapSkillToType(volatile) : 'mock'},
+      {day:5, title:'输出强化', detail:'写作或口语做 1 次高质量输出训练。', type:'writing'},
+      {day:6, title:weakestTasks[2][0], detail:weakestTasks[2][1], type: weakest ? mapSkillToType(weakest) : 'vocab'},
+      {day:7, title:'轻模考 / 轻复盘', detail:'保持考试手感，同时别再堆太多新错误。', type:'mock'}
+    );
+  } else if(phase.name==='考前维稳期'){
+    plan.push(
+      {day:1, title:'听力手感保持', detail:'做 1 次中等强度听力，维持耳感。', type:'listening'},
+      {day:2, title:'阅读手感保持', detail:'做 1 篇阅读，保持定位和节奏。', type:'reading'},
+      {day:3, title:'写作流程回看', detail:'回看 Task 1 / Task 2 固定流程，不再大改方法。', type:'writing'},
+      {day:4, title:'口语轻量模拟', detail:'做 1 次 Part 1–3 轻量模拟。', type:'speaking'},
+      {day:5, title:'高频错因回看', detail:'只回看高频错因，不大面积开新题。', type:'vocab'},
+      {day:6, title:'节奏维稳', detail:'控制训练量，优先保证作息和状态。', type:'vocab'},
+      {day:7, title:'考前整理', detail:'整理考试物品和流程，维持稳定输出。', type:'vocab'}
+    );
+  } else {
+    plan.push(
+      {day:1, title:'重新设定考试日期', detail:'当前考试日期已过，请先更新目标。', type:'vocab'},
+      {day:2, title:'回看最近数据', detail:'确认哪些模块还值得保留。', type:'vocab'},
+      {day:3, title:'重建任务节奏', detail:'先恢复每日任务和专注。', type:'vocab'},
+      {day:4, title:'做 1 次基础训练', detail:'从最弱单项重新开始。', type:'mock'},
+      {day:5, title:'安排模考', detail:'重新建立当前基线。', type:'mock'},
+      {day:6, title:'错题整理', detail:'把旧错误分类。', type:'vocab'},
+      {day:7, title:'进入新周期', detail:'开始新的 7 天计划。', type:'vocab'}
+    );
+  }
+
+  return plan.slice(0,7);
+}
+
+
+function applySevenDayPlanToTasks(){
+  const plan = buildSevenDayPlan();
+
+  plan.forEach(item=>{
+    const dayStr = todayStr(item.day - 1);
+    ensureDay(dayStr);
+    const taskName = `7天计划 Day ${item.day}：${item.title}`;
+    const exists = D.tasks[dayStr].some(t=>t.name===taskName);
+    if(!exists){
+      D.tasks[dayStr].push({
+        id: Date.now() + Math.random(),
+        name: taskName,
+        type: item.type || 'vocab',
+        plannedDate: dayStr,
+        priority: 'high',
+        status: 'todo',
+        createdAt: Date.now(),
+        completedAt: null
+      });
+    }
+  });
+
+  save();
+  renderTasks();
+  renderCalendar();
+  renderOverview();
+  renderHero();
+  toast('未来 7 天建议已写入任务管理');
+}
+
+function renderHero(){
+  const idx = new Date().getDate();
+  document.getElementById('heroQuote').textContent = QUOTES[idx % QUOTES.length];
+  document.getElementById('heroCaption').textContent = CAPTIONS[idx % CAPTIONS.length];
+  document.getElementById('heroTargetScore').textContent = D.goal.targetScore;
+  const cd = getCountdownText();
+  document.getElementById('toolbarTargetBtn').textContent = `目标：总分 ${D.goal.targetScore}`;
+  document.getElementById('toolbarExamCountdown').textContent = `距考试：${cd.main}`;
+  document.getElementById('heroCountdown').textContent = cd.main;
+  document.getElementById('heroExamDateSub').textContent = cd.sub;
+  document.getElementById('heroStreak').textContent = `${calculateStreak()} 天`;
+  document.getElementById('heroFocusMinutes').textContent = `${getDayFocusMinutes()} 分钟`;
+  document.getElementById('heroDoneTasks').textContent = `${getDayCompletedTasks()} / ${getDayTasks().length}`;
+  document.getElementById('heroAchievementCount').textContent = `${D.unlockedAchievements.length} 个`;
+}
+function renderOverview(){
+  const rate = executionRate();
+  const p = pressureTag(rate);
+  const cd = getCountdownText();
+  const done = getDayCompletedTasks();
+  const total = getDayTasks().length;
+  document.getElementById('summaryTaskBig').textContent = `${done} / ${total}`;
+  const taskTag = document.getElementById('summaryTaskTag');
+  taskTag.textContent = total ? (done===total?'已完成':'进行中') : '待开始';
+  taskTag.className = `pill ${done && done===total ? 'good' : ''}`;
+  document.getElementById('summaryFocusBig').textContent = `${getDayFocusMinutes()} 分钟`;
+  document.getElementById('todayExecutionRate').textContent = `${rate}%`;
+  const vt = document.getElementById('summaryValidTag');
+  vt.textContent = p.text; vt.className = `pill ${p.cls}`;
+  document.getElementById('overviewCountdown').textContent = cd.main;
+  document.getElementById('overviewExamDateText').textContent = cd.sub;
+  document.getElementById('summaryFocusTotal').textContent = `${getDayFocusMinutes()} 分钟`;
+  document.getElementById('summaryTaskDone').textContent = `${done} / ${total}`;
+  document.getElementById('summaryTargetScore').textContent = D.goal.targetScore;
+  document.getElementById('summaryDueWords').textContent = String(dueReviewNodes().length);
+  document.getElementById('summaryValidDay').textContent = isEffectiveDay(todayStr()) ? '是' : '否';
+  document.getElementById('summaryReviewState').textContent = hasReview(todayStr()) ? '已保存' : '未保存';
+  const tpt = document.getElementById('todayPressureTag');
+  tpt.textContent = p.text; tpt.className = `pill ${p.cls}`;
+  document.getElementById('targetScoreSelect').value = D.goal.targetScore;
+  document.getElementById('examDateInput').value = D.goal.examDate || '';
+  const cfg = getGoalConfig(D.goal.targetScore);
+  document.getElementById('goalSavedHint').textContent = `当前按 ${D.goal.targetScore} 分标准执行 · ${cfg.hint}`;
+  document.getElementById('targetPlanTitle').textContent = cfg.title;
+  document.getElementById('targetAdviceList').innerHTML = cfg.tasks.map(t=>`<div class="soft-row"><span>${t[0]}</span><span style="font-weight:800;color:#9d6b49">${t[1]}</span></div>`).join('');
+  const review = D.reviews[todayStr()] || {};
+  document.getElementById('reviewBest').value = review.best || '';
+  document.getElementById('reviewImprove').value = review.improve || '';
+  document.getElementById('reviewSummary').value = review.summary || '';
+  document.getElementById('reviewSavedHint').textContent = review.savedAt ? `已保存：${fullDateTime(review.savedAt)}` : '未保存';
+
+  const phase = getExamPhase();
+  document.getElementById('phaseTitle').textContent = phase.name;
+  document.getElementById('phaseCountdown').textContent = phase.days===null ? '未设置' : `${phase.days} 天`;
+  document.getElementById('phaseFocus').textContent = phase.focus;
+  document.getElementById('phaseAdvice').textContent = phase.advice;
+  const phasePill = document.getElementById('phasePill');
+  phasePill.textContent = phase.name;
+  phasePill.className = `pill ${phase.pill}`;
+
+  const alerts = buildCoachAlerts();
+  const coachList = document.getElementById('coachAlertList');
+  coachList.innerHTML = alerts.length ? alerts.map(x=>`<div class="soft-row"><span>${x}</span></div>`).join('') : '<div class="soft-row"><span>当前没有明显预警，继续保持。</span></div>';
+  const coachPill = document.getElementById('coachAlertPill');
+  coachPill.textContent = alerts.length ? `${alerts.length} 条提醒` : '状态稳定';
+  coachPill.className = `pill ${alerts.length ? 'bad' : 'good'}`;
+
+  const plan = buildSevenDayPlan();
+  const planBox = document.getElementById('sevenDayPlanBox');
+  if(planBox){
+    planBox.innerHTML = plan.map(item=>`<div class="soft-row" style="align-items:flex-start"><div style="flex:1"><div style="font-weight:800">Day ${item.day} · ${item.title}</div><div class="tiny" style="margin-top:4px">${item.detail}</div></div></div>`).join('');
+  }
+
+  renderAchievements();
+}
+function renderAchievements(){
+  const preview = document.getElementById('achievementPreview');
+  preview.innerHTML = '';
+  ACHIEVEMENTS.slice(0,8).forEach(a=>{
+    const unlocked = D.unlockedAchievements.includes(a.key);
+    const div = document.createElement('div');
+    div.className = 'achievement' + (unlocked ? '' : ' locked');
+    div.innerHTML = `<div class="icon ${a.group}">${unlocked ? a.icon : '🔒'}</div><div><div style="font-weight:800">${a.name}</div><div class="tiny">${a.desc}</div></div>`;
+    preview.appendChild(div);
+  });
+  document.getElementById('achievementCounterPill').textContent = `${D.unlockedAchievements.length} 个`;
+}
+
+function renderSubject(subject){
+  const mount = document.getElementById(`subject-${subject}`);
+  const entry = D.methods[subject];
+  mount.innerHTML = `<div class="card" style="background:linear-gradient(180deg,#fffaf6 0%, #f6eee7 100%);border-color:#e8d9cd">
+      <div class="card-title"><h3>${SUBJECT_MAP[subject].emoji} ${TAB_DEFS.find(t=>t[0]===subject)[1]}</h3><span class="pill good">方法库可编辑</span></div>
+      <div class="method-grid" id="method-grid-${subject}"></div>
+      <div style="margin-top:14px"><button class="btn" id="save-method-${subject}">保存${TAB_DEFS.find(t=>t[0]===subject)[1]}方法库</button></div>
+    </div>`;
+  const grid = document.getElementById(`method-grid-${subject}`);
+  entry.blocks.forEach((block, bidx)=>{
+    const el = document.createElement('div');
+    el.className = 'method-block';
+    el.innerHTML = `<div class="method-block-title">${block.title}</div>
+      <div class="method-step-list" id="steps-${subject}-${bidx}"></div>
+      <div style="margin-top:10px"><button class="btn secondary small" data-add-step="${subject}" data-block="${bidx}">新增一条</button></div>
+      <div style="margin-top:12px">
+        <label class="tiny">添加网页链接</label>
+        <div class="inline-form" style="grid-template-columns:1fr 1fr auto">
+          <input id="link-title-${subject}-${bidx}" placeholder="链接名称，例如：爱听写" />
+          <input id="link-url-${subject}-${bidx}" placeholder="网页地址，例如：https://..." />
+          <button class="btn small" data-link-add="${subject}" data-block="${bidx}" type="button">添加</button>
+        </div>
+        <div class="soft-list" id="links-${subject}-${bidx}" style="margin-top:10px"></div>
+      </div>`;
+    grid.appendChild(el);
+    renderMethodBlock(subject, bidx);
+  });
+  document.getElementById(`save-method-${subject}`).onclick = ()=>saveMethodLibrary(subject);
+}
+function renderMethodBlock(subject, bidx){
+  const block = D.methods[subject].blocks[bidx];
+  const stepBox = document.getElementById(`steps-${subject}-${bidx}`);
+  stepBox.innerHTML = '';
+  block.steps.forEach((step, sidx)=>{
+    const row = document.createElement('div');
+    row.className = 'method-step-row';
+    row.innerHTML = `<div class="method-step-no">${sidx+1}</div><textarea style="min-height:78px"></textarea><div><button class="btn secondary small">删除</button></div>`;
+    row.querySelector('textarea').value = step;
+    row.querySelector('textarea').oninput = e=>{ D.methods[subject].blocks[bidx].steps[sidx] = e.target.value; };
+    row.querySelector('button').onclick = ()=>{ D.methods[subject].blocks[bidx].steps.splice(sidx,1); save(); renderSubject(subject); };
+    stepBox.appendChild(row);
+  });
+  const linksBox = document.getElementById(`links-${subject}-${bidx}`);
+  linksBox.innerHTML = '';
+  if(!block.links.length) linksBox.innerHTML = '<div class="tiny">还没有链接，你可以自己添加。</div>';
+  block.links.forEach((item, idx)=>{
+    const row = document.createElement('div');
+    row.className = 'soft-row';
+    row.innerHTML = `<div style="flex:1"><a class="link-item" href="${item.url}" target="_blank" rel="noopener noreferrer" style="color:#9d6b49;text-decoration:none;font-weight:700">${item.title || item.url}</a><div class="tiny">${item.url}</div></div><button class="btn secondary small">删除</button>`;
+    row.querySelector('button').onclick = ()=>{ D.methods[subject].blocks[bidx].links.splice(idx,1); save(); renderSubject(subject); };
+    linksBox.appendChild(row);
+  });
+}
+function addMethodStep(subject, bidx){ D.methods[subject].blocks[bidx].steps.push('请在这里填写新的方法步骤。'); save(); renderSubject(subject); }
+function addMethodLink(subject, bidx){
+  const title = document.getElementById(`link-title-${subject}-${bidx}`).value.trim();
+  const url = document.getElementById(`link-url-${subject}-${bidx}`).value.trim();
+  if(!url){ toast('请填写网页地址'); return; }
+  D.methods[subject].blocks[bidx].links.push({ title: title || url, url });
+  document.getElementById(`link-title-${subject}-${bidx}`).value = '';
+  document.getElementById(`link-url-${subject}-${bidx}`).value = '';
+  save(); checkAchievements(); renderSubject(subject); renderHero(); toast('链接已添加');
+}
+function saveMethodLibrary(subject){ D.meta.methodSavedAt = Date.now(); save(); checkAchievements(); renderHero(); renderOverview(); toast(`${TAB_DEFS.find(t=>t[0]===subject)[1]}方法库已保存`); }
+
+function fillFocusTaskOptions(){
+  const select = document.getElementById('focusTaskSelect');
+  const tasks = getDayTasks();
+  select.innerHTML = '';
+  const base = document.createElement('option');
+  base.value = '';
+  base.textContent = tasks.length ? '不绑定具体任务' : '请先添加任务';
+  select.appendChild(base);
+  tasks.forEach(t=>{ const op = document.createElement('option'); op.value = String(t.id); op.textContent = `${SUBJECT_MAP[t.type].emoji} ${t.name}`; select.appendChild(op); });
+}
+function setPomodoroDisplay(){ const mins = Math.floor(pomodoroRemaining/60), secs = pomodoroRemaining%60; document.getElementById('focusTimer').textContent = `${pad(mins)}:${pad(secs)}`; }
+function addTask(){
+  const name = document.getElementById('taskName').value.trim();
+  const type = document.getElementById('taskType').value;
+  const plannedDate = document.getElementById('taskPlannedDate').value || todayStr();
+  const priority = document.getElementById('taskPriority').value;
+  if(!name){ toast('请先填写任务名称'); return; }
+  ensureDay(plannedDate);
+  D.tasks[plannedDate].push({ id: Date.now()+Math.random(), name, type, plannedDate, priority, status:'todo', createdAt:Date.now(), completedAt:null });
+  save(); document.getElementById('taskName').value=''; renderTasks(); renderOverview(); renderHero(); renderCalendar(); toast('任务已添加');
+}
+function createDefaultTasksForToday(){
+  const cfg = getGoalConfig(D.goal.targetScore);
+  ensureDay(todayStr());
+  const defaults = [
+    {name:`${cfg.tasks[0][0]} ${cfg.tasks[0][1]}`, type:'listening'},
+    {name:`${cfg.tasks[1][0]} ${cfg.tasks[1][1]}`, type:'reading'},
+    {name:`${cfg.tasks[2][0]} ${cfg.tasks[2][1]}`, type:'writing'},
+    {name:`${cfg.tasks[3][0]} ${cfg.tasks[3][1]}`, type:'speaking'},
+    {name:`${cfg.tasks[4][0]} ${cfg.tasks[4][1]}`, type:'vocab'}
+  ];
+  const existing = new Set(D.tasks[todayStr()].map(t=>t.name));
+  defaults.forEach(item=>{ if(!existing.has(item.name)) D.tasks[todayStr()].push({ id:Date.now()+Math.random(), name:item.name, type:item.type, plannedDate:todayStr(), priority:'high', status:'todo', createdAt:Date.now(), completedAt:null }); });
+  save(); renderTasks(); renderOverview(); renderHero(); renderCalendar(); toast(`已按 ${D.goal.targetScore} 分标准生成今日任务`);
+}
+function toggleTask(id){
+  const task = getDayTasks().find(t=>String(t.id)===String(id)); if(!task) return;
+  task.status = task.status==='done' ? 'todo' : 'done'; task.completedAt = task.status==='done' ? Date.now() : null;
+  save(); checkAchievements(); renderTasks(); renderOverview(); renderHero(); renderCalendar(); renderStats();
+}
+function deleteTask(id){ D.tasks[todayStr()] = getDayTasks().filter(t=>String(t.id)!==String(id)); save(); renderTasks(); renderOverview(); renderHero(); renderCalendar(); renderStats(); }
+function renderTasks(){
+  fillFocusTaskOptions();
+  setPomodoroDisplay();
+  document.getElementById('addDefaultTasksBtn').textContent = `为今天生成 ${D.goal.targetScore} 标准任务`;
+  const list = document.getElementById('todayTaskList');
+  const tasks = getDayTasks();
+  list.innerHTML = '';
+  if(!tasks.length) list.innerHTML = '<div class="tiny">今天还没有任务。先点“为今天生成目标标准任务”，或手动添加。</div>';
+  tasks.forEach(t=>{
+    const row = document.createElement('div');
+    row.className = 'soft-row';
+    row.innerHTML = `<div style="flex:1"><div style="font-weight:800">${SUBJECT_MAP[t.type].emoji} ${t.name}</div><div class="tiny">${t.priority==='high'?'高优先级':t.priority==='medium'?'中优先级':'低优先级'} · ${t.status==='done'?'已完成':'待完成'}</div></div><div class="toolbar-left"><button class="btn ${t.status==='done'?'secondary':''}">${t.status==='done'?'撤销':'完成'}</button><button class="btn secondary">删除</button></div>`;
+    row.querySelectorAll('button')[0].onclick = ()=>toggleTask(t.id);
+    row.querySelectorAll('button')[1].onclick = ()=>deleteTask(t.id);
+    list.appendChild(row);
+  });
+  document.getElementById('taskCompletionPill').textContent = `${getDayCompletedTasks()} / ${tasks.length}`;
+  const fp = document.getElementById('focusStatePill');
+  if(activePomodoroStartedAt){ fp.textContent='进行中'; fp.className='pill warn'; } else { fp.textContent='未进行中'; fp.className='pill'; }
+}
+function startPomodoro(){
+  if(pomodoroInterval){ toast('番茄已在进行中'); return; }
+  const mins = Number(document.getElementById('pomodoroLength').value || 25);
+  pomodoroRemaining = mins * 60; activePomodoroStartedAt = Date.now(); activeFocusTaskId = document.getElementById('focusTaskSelect').value || null;
+  pomodoroInterval = setInterval(()=>{ pomodoroRemaining--; setPomodoroDisplay(); if(pomodoroRemaining<=0) stopPomodoro(true); },1000);
+  renderTasks();
+}
+function stopPomodoro(auto=false){
+  if(!activePomodoroStartedAt){ toast('没有进行中的番茄'); return; }
+  if(pomodoroInterval){ clearInterval(pomodoroInterval); pomodoroInterval = null; }
+  const duration = Math.floor((Date.now()-activePomodoroStartedAt)/60000);
+  if(duration >= 1){
+    D.focusSessions.push({ id:Date.now()+Math.random(), dateStr:todayStr(), taskId:activeFocusTaskId, durationMinutes:duration, startTimestamp:activePomodoroStartedAt, endTimestamp:Date.now() });
+    if(activeFocusTaskId && !auto){
+      const task = getDayTasks().find(t=>String(t.id)===String(activeFocusTaskId));
+      if(task && task.status!=='done'){ task.status='done'; task.completedAt=Date.now(); }
+    }
+    save(); checkAchievements();
+  }
+  activePomodoroStartedAt = null; activeFocusTaskId = null; pomodoroRemaining = Number(document.getElementById('pomodoroLength').value || 25) * 60;
+  setPomodoroDisplay(); renderTasks(); renderOverview(); renderHero(); renderStats(); toast(duration>=1 ? `已记录 ${duration} 分钟专注` : '已停止番茄');
+}
+function cancelPomodoro(){ if(pomodoroInterval){ clearInterval(pomodoroInterval); pomodoroInterval = null; } activePomodoroStartedAt=null; activeFocusTaskId=null; pomodoroRemaining = Number(document.getElementById('pomodoroLength').value || 25) * 60; setPomodoroDisplay(); renderTasks(); toast('已取消番茄'); }
+
+function renderCalendar(){
+  document.getElementById('calendarTitle').textContent = `${currentYear} 年 ${currentMonth+1} 月`;
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+  ['一','二','三','四','五','六','日'].forEach(d=>{ const el=document.createElement('div'); el.className='cal-head'; el.textContent=d; grid.appendChild(el); });
+  const first = new Date(currentYear,currentMonth,1); let wd = first.getDay(); wd = wd===0 ? 7 : wd;
+  for(let i=1;i<wd;i++){ const e=document.createElement('div'); e.className='cal-day empty'; grid.appendChild(e); }
+  const days = new Date(currentYear,currentMonth+1,0).getDate();
+  for(let day=1; day<=days; day++){
+    const dayStr = `${currentYear}-${pad(currentMonth+1)}-${pad(day)}`;
+    const tasks = D.tasks[dayStr] || [];
+    const done = tasks.filter(t=>t.status==='done').length;
+    const focus = D.focusSessions.filter(s=>s.dateStr===dayStr).reduce((a,b)=>a+(b.durationMinutes||0),0);
+    const el = document.createElement('div');
+    const hasData = tasks.length || focus;
+    el.className = 'cal-day' + (dayStr===todayStr() ? ' today' : '') + (hasData ? ' has-data' : '');
+    el.innerHTML = `<div class="cal-num">${day}</div><div class="cal-note">${tasks.length ? `任务 ${done}/${tasks.length}` : '无任务'}</div><div class="cal-note">${focus} 分专注</div>`;
+    el.onclick = ()=>renderSelectedDate(dayStr);
+    grid.appendChild(el);
+  }
+  renderSelectedDate(document.getElementById('selectedDatePill').dataset.date || todayStr());
+}
+function renderSelectedDate(dayStr){
+  const pill = document.getElementById('selectedDatePill'); pill.dataset.date = dayStr; pill.textContent = dayStr;
+  const box = document.getElementById('selectedDateTasks'); box.innerHTML = '';
+  const tasks = D.tasks[dayStr] || [];
+  if(!tasks.length){ box.innerHTML = '<div class="tiny">这一天没有任务记录。</div>'; return; }
+  tasks.forEach(t=>{ const row=document.createElement('div'); row.className='soft-row'; row.innerHTML = `<div><strong>${SUBJECT_MAP[t.type].emoji} ${t.name}</strong><div class="tiny">${t.status==='done'?'已完成':'待完成'}</div></div>`; box.appendChild(row); });
+}
+
+
+function syncErrorPartHint(){
+  const skill = document.getElementById('errSkill').value;
+  const label = document.getElementById('errPartLabel');
+  const input = document.getElementById('errPart');
+  if(skill==='reading'){
+    label.textContent = '哪一部分';
+    input.placeholder = '例如：Section 1 / Section 2 / Section 3';
+  }else if(skill==='listening'){
+    label.textContent = '哪一部分';
+    input.placeholder = '例如：Section 1 / Section 2 / Section 3 / Section 4';
+  }else if(skill==='writing'){
+    label.textContent = '哪一部分';
+    input.placeholder = '例如：Task 1 / Task 2';
+  }else{
+    label.textContent = '哪一部分';
+    input.placeholder = '例如：Part 1 / Part 2 / Part 3';
+  }
+}
+
+
+function dueErrorLoopRecords(day=todayStr()){
+  return (D.errors||[]).filter(x=>x.reviewDate && x.loopStatus!=='resolved' && x.reviewDate <= day);
+}
+function scheduleErrorLoop(id, days=1, method=''){
+  const item = (D.errors||[]).find(x=>String(x.id)===String(id));
+  if(!item) return;
+  item.reviewDate = addDays(todayStr(), days);
+  item.loopStatus = 'scheduled';
+  if(method) item.reviewMethod = method;
+  save(); renderErrors(); toast(`已安排 ${days} 天后回炉`);
+}
+function markErrorReviewed(id){
+  const item = (D.errors||[]).find(x=>String(x.id)===String(id));
+  if(!item) return;
+  item.loopStatus = 'reviewed';
+  item.reviewedAt = Date.now();
+  item.reviewResult = item.reviewResult || '已回炉，待观察是否解决';
+  save(); renderErrors(); toast('已标记为已回炉');
+}
+function markErrorResolved(id){
+  const item = (D.errors||[]).find(x=>String(x.id)===String(id));
+  if(!item) return;
+  item.loopStatus = 'resolved';
+  item.reviewedAt = Date.now();
+  item.reviewResult = '已解决';
+  save(); renderErrors(); toast('已标记为已解决');
+}
+
+function addErrorRecord(){
+  const reviewDate = document.getElementById('errReviewDate').value || '';
+  const reviewMethod = document.getElementById('errReviewMethod').value.trim();
+  const rec = {
+    id:Date.now()+Math.random(),
+    setName:document.getElementById('errSet').value.trim(),
+    skill:document.getElementById('errSkill').value,
+    part:document.getElementById('errPart').value.trim(),
+    qtype:document.getElementById('errType').value.trim(),
+    question:document.getElementById('errQuestion').value.trim(),
+    cause:document.getElementById('errCause').value.trim(),
+    action:document.getElementById('errAction').value.trim(),
+    reviewDate,
+    reviewMethod,
+    reviewResult:'',
+    loopStatus: reviewDate ? 'scheduled' : 'new',
+    reviewedAt:null,
+    createdAt:Date.now()
+  };
+  if(!rec.setName && !rec.question){ toast('至少填写来源或问题描述'); return; }
+  D.errors.unshift(rec);
+  save(); checkAchievements(); renderErrors(); renderHero();
+  document.getElementById('errReviewDate').value = '';
+  document.getElementById('errReviewMethod').value = '';
+  toast('已加入错题分析');
+}
+function runAiAnalysis(){
+  const skill = document.getElementById('errSkill').value, part = document.getElementById('errPart').value.trim(), qtype = document.getElementById('errType').value.trim(), cause = document.getElementById('errCause').value.trim();
+  let likely='', train='', note='';
+  if(skill==='listening'){ likely = qtype.includes('地图') ? '更可能是方位词、转折词和视听切换速度问题。' : qtype.includes('填空') ? '更可能是拼写、单复数、弱读 / 连读识别不足。' : '更可能是关键词没预判、信号词没抓住、卡在局部导致漏听。'; train='建议：重新预读题干 → 预测关键词 → 回放错题音频 2–3 次 → 对照原文标记错因 → 第二天回听。'; note='听力不要只看“为什么没听到”，还要分清是词不认识、发音没反应，还是注意力断线。'; }
+  else if(skill==='reading'){ likely = qtype.includes('判断') ? '更可能是绝对化表达、范围变化、同义替换没有识别。' : qtype.includes('匹配') ? '更可能是段落主旨提炼不足或定位顺序混乱。' : '更可能是定位不准、时间分配失衡、长难句理解不到位。'; train='建议：先重找依据句，再写下错误属于“没看懂题 / 定位错 / 同义替换没识别 / 时间不够”的哪一类。'; note='阅读提分关键不是刷更多，而是把错因类别固定下来，避免重复犯错。'; }
+  else if(skill==='writing'){ likely = part.includes('Task 1') ? '更可能是 overview 不清晰、分段不合理或数据比较不够。' : part.includes('Task 2') ? '更可能是审题不准、论证展开不足、语言错误影响表达。' : '更可能是结构、任务回应和语言表达三方面没有同时兼顾。'; train='建议：先重写提纲，再对照成文检查“是否跑题、结构是否完整、论证是否展开、语言是否重复”。'; note='写作不要只改句子，先改结构和任务回应。'; }
+  else { likely = part.includes('Part 2') ? '更可能是说不满 2 分钟、素材储备不足、展开方式单一。' : part.includes('Part 3') ? '更可能是观点展开不足、抽象问题解释不充分。' : '更可能是流利度、逻辑和词汇调动不稳定。'; train='建议：录音回听 → 标出卡顿点和重复表达 → 只修一个维度后再录一遍。'; note='口语最重要的是持续输出能力，不是一次背出最漂亮答案。'; }
+  const box = document.getElementById('aiAnalysisBox'); box.style.display='block'; box.innerHTML = `<strong>AI分析（离线引导版）</strong><br><br><strong>题型/部分：</strong>${part || '未填'} / ${qtype || '未填'}<br><strong>系统判断的主要问题：</strong>${likely}<br><strong>结合你的描述：</strong>${cause || '未填写你自己的错因，建议补充'}<br><strong>建议补救动作：</strong>${train}<br><strong>导师提醒：</strong>${note}`;
+}
+function renderErrors(){
+  const dueList = dueErrorLoopRecords();
+  document.getElementById('errorDuePill').textContent = `${dueList.length} 条`;
+  const dueBox = document.getElementById('errorDueList');
+  dueBox.innerHTML = '';
+  if(!dueList.length){
+    dueBox.innerHTML = '<div class="tiny">今天没有到期的回炉错题。</div>';
+  } else {
+    dueList.forEach(item=>{
+      const row = document.createElement('div');
+      row.className = 'soft-row';
+      row.innerHTML = `<div style="flex:1"><div style="font-weight:800">${item.setName || '未命名来源'} · ${SUBJECT_MAP[item.skill].emoji} ${SUBJECT_MAP[item.skill].label}</div><div class="tiny">${item.part || '未填部分'} / ${item.qtype || '未填题型'}</div><div class="tiny">建议回炉：${item.reviewMethod || item.action || '重做 / 回听 / 重写'}</div></div>
+      <div class="toolbar-left"><button class="btn small">已回炉</button><button class="btn secondary small">已解决</button></div>`;
+      row.querySelectorAll('button')[0].onclick = ()=>markErrorReviewed(item.id);
+      row.querySelectorAll('button')[1].onclick = ()=>markErrorResolved(item.id);
+      dueBox.appendChild(row);
+    });
+  }
+
+  document.getElementById('errorCountPill').textContent = `${D.errors.length} 条`;
+  const box = document.getElementById('errorList');
+  box.innerHTML = '';
+  if(!D.errors.length){
+    box.innerHTML = '<div class="tiny">还没有错题分析记录。</div>';
+    return;
+  }
+  D.errors.forEach(item=>{
+    const statusText = item.loopStatus==='resolved' ? '已解决' : item.loopStatus==='reviewed' ? '已回炉' : item.loopStatus==='scheduled' ? '已安排回炉' : '新记录';
+    const statusCls = item.loopStatus==='resolved' ? 'good' : item.loopStatus==='reviewed' ? 'warn' : item.loopStatus==='scheduled' ? 'warn' : '';
+    const row = document.createElement('div');
+    row.className = 'soft-row';
+    row.style.alignItems = 'flex-start';
+    row.innerHTML = `<div style="flex:1">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+        <div style="font-weight:800">${item.setName || '未命名来源'} · ${SUBJECT_MAP[item.skill].emoji} ${SUBJECT_MAP[item.skill].label}</div>
+        <span class="pill ${statusCls}">${statusText}</span>
+      </div>
+      <div class="tiny" style="margin-top:4px">${item.part || '未填部分'} / ${item.qtype || '未填题型'}</div>
+      <div class="tiny" style="margin-top:4px">错因：${item.cause || '未填'}</div>
+      <div class="tiny" style="margin-top:4px">改进动作：${item.action || '未填'}</div>
+      <div class="tiny" style="margin-top:4px">回炉日期：${item.reviewDate || '未安排'} ｜ 回炉方式：${item.reviewMethod || '未填写'}</div>
+      <div class="tiny" style="margin-top:4px">回炉结果：${item.reviewResult || '暂无'}</div>
+    </div>
+    <div class="toolbar-left" style="flex-direction:column;align-items:stretch">
+      <button class="btn secondary small" data-loop-tomorrow="${item.id}">明天回炉</button>
+      <button class="btn secondary small" data-loop-three="${item.id}">3天后回炉</button>
+      <button class="btn small" data-loop-reviewed="${item.id}">已回炉</button>
+      <button class="btn secondary small" data-loop-solved="${item.id}">已解决</button>
+      <button class="btn secondary small" data-loop-delete="${item.id}">删除</button>
+    </div>`;
+    box.appendChild(row);
+  });
+
+  box.querySelectorAll('[data-loop-tomorrow]').forEach(btn=>btn.onclick=()=>scheduleErrorLoop(btn.dataset.loopTomorrow, 1));
+  box.querySelectorAll('[data-loop-three]').forEach(btn=>btn.onclick=()=>scheduleErrorLoop(btn.dataset.loopThree, 3));
+  box.querySelectorAll('[data-loop-reviewed]').forEach(btn=>btn.onclick=()=>markErrorReviewed(btn.dataset.loopReviewed));
+  box.querySelectorAll('[data-loop-solved]').forEach(btn=>btn.onclick=()=>markErrorResolved(btn.dataset.loopSolved));
+  box.querySelectorAll('[data-loop-delete]').forEach(btn=>btn.onclick=()=>{ D.errors = D.errors.filter(x=>String(x.id)!==String(btn.dataset.loopDelete)); save(); renderErrors(); });
+}
+
+function addMock(){
+  const rec = {
+    id:Date.now()+Math.random(),
+    skill:document.getElementById('mockSkill').value || 'full',
+    date:document.getElementById('mockDate').value || todayStr(),
+    setName:document.getElementById('mockSet').value.trim(),
+    overall:Number(document.getElementById('mockOverall').value || 0),
+    listening:Number(document.getElementById('mockListening').value || 0),
+    reading:Number(document.getElementById('mockReading').value || 0),
+    writing:Number(document.getElementById('mockWriting').value || 0),
+    speaking:Number(document.getElementById('mockSpeaking').value || 0),
+    nextDate:document.getElementById('mockNextDate').value || addDays(todayStr(),7),
+    note:document.getElementById('mockNote').value.trim()
+  };
+  if(!rec.setName && !rec.overall && !rec.listening && !rec.reading && !rec.writing && !rec.speaking){ toast('请至少填写模考来源或分数'); return; }
+  D.mocks.unshift(rec); save(); checkAchievements(); renderMocks(); renderStats(); renderHero(); renderOverview(); toast('模考已保存');
+}
+function renderMocks(){
+  document.getElementById('mockCountPill').textContent = `${D.mocks.length} 次`;
+  const latest = D.mocks[0];
+  document.getElementById('mockLatestText').textContent = latest ? `${latest.date} · ${latest.setName || '未命名'} · ${latest.overall || '-'}分` : '暂无';
+  document.getElementById('mockNextText').textContent = latest ? (latest.nextDate || '暂无') : '暂无';
+  const avg = D.mocks.length ? (D.mocks.reduce((a,b)=>a+(b.overall||0),0)/D.mocks.filter(x=>Number(x.overall||0)>0).length || 0).toFixed(1) : '暂无';
+  document.getElementById('mockAverageOverall').textContent = avg === '暂无' || avg === 'NaN' ? '暂无' : `${avg} 分`;
+  const list = document.getElementById('mockList'); list.innerHTML='';
+  if(!D.mocks.length){ list.innerHTML = '<div class="tiny">还没有模考记录。</div>'; }
+  D.mocks.forEach(m=>{
+    const row=document.createElement('div'); row.className='soft-row';
+    row.innerHTML = `<div style="flex:1"><div style="font-weight:800">${m.date} · ${m.setName || '未命名'}</div><div class="tiny">总分 ${m.overall || '-'} ｜ 听 ${m.listening || '-'} ｜ 读 ${m.reading || '-'} ｜ 写 ${m.writing || '-'} ｜ 说 ${m.speaking || '-'}</div><div class="tiny">备注：${m.note || '无'}</div></div><button class="btn secondary small">删除</button>`;
+    row.querySelector('button').onclick = ()=>{ D.mocks = D.mocks.filter(x=>x.id!==m.id); save(); renderMocks(); renderStats(); renderOverview(); };
+    list.appendChild(row);
+  });
+
+  const analytics = computeMockAnalytics();
+  const trendPill = document.getElementById('mockTrendPill');
+  if(!analytics){
+    trendPill.textContent = '待分析';
+    trendPill.className = 'pill';
+    document.getElementById('mockTrendText').textContent = '暂无';
+    document.getElementById('mockWeakestSkill').textContent = '暂无';
+    document.getElementById('mockMostVolatileSkill').textContent = '暂无';
+    document.getElementById('mockGapToTarget').textContent = '暂无';
+    document.getElementById('mockCoachAdvice').textContent = '录入至少 2 次带分数的模考后，这里会开始生成更有针对性的建议。';
+  }else{
+    trendPill.textContent = analytics.recentCount >= 2 ? '已分析' : '样本偏少';
+    trendPill.className = `pill ${analytics.recentCount >= 2 ? 'good' : 'warn'}`;
+    document.getElementById('mockTrendText').textContent = analytics.trendText;
+    document.getElementById('mockWeakestSkill').textContent = analytics.weakest;
+    document.getElementById('mockMostVolatileSkill').textContent = analytics.volatile;
+    document.getElementById('mockGapToTarget').textContent = analytics.gap;
+    document.getElementById('mockCoachAdvice').textContent = analytics.advice;
+  }
+}
+
+function addStudyTrack(){
+  const name = document.getElementById('studyTrackName').value.trim();
+  const category = document.getElementById('studyTrackCategory').value;
+  if(!name){ toast('请填写板块名称'); return; }
+  D.studyTracks.unshift({
+    id: Date.now()+Math.random(),
+    name,
+    category,
+    createdDate: todayStr(),
+    learnedDate: null,
+    completedRounds: [],
+    status: 'today_learning'
+  });
+  save(); renderVocab(); renderOverview(); toast('已加入今日学习板块');
+  document.getElementById('studyTrackName').value = '';
+}
+function completeStudyTrack(trackId){
+  const track = (D.studyTracks||[]).find(x=>String(x.id)===String(trackId));
+  if(!track) return;
+  track.learnedDate = todayStr();
+  track.status = 'reviewing';
+  track.completedRounds = [];
+  save(); renderVocab(); renderOverview(); renderStats();
+}
+function markReviewNode(trackId, round){
+  const track = (D.studyTracks||[]).find(x=>String(x.id)===String(trackId));
+  if(!track) return;
+  if(!track.completedRounds.includes(round)) track.completedRounds.push(round);
+  track.completedRounds.sort((a,b)=>a-b);
+  if(track.completedRounds.length >= VOCAB_INTERVALS.length) track.status = 'done';
+  save(); renderVocab(); renderOverview(); renderStats();
+}
+function removeStudyTrack(trackId){
+  D.studyTracks = (D.studyTracks||[]).filter(x=>String(x.id)!==String(trackId));
+  save(); renderVocab(); renderOverview(); renderStats();
+}
+function daysUntil(dateStr){
+  const today = new Date(todayStr()+'T00:00:00');
+  const target = new Date(dateStr+'T00:00:00');
+  return Math.ceil((target - today) / 86400000);
+}
+function nextPendingReviewDate(track){
+  for(let i=0;i<VOCAB_INTERVALS.length;i++){
+    const round = i+1;
+    if(!track.completedRounds.includes(round)) return addDays(track.learnedDate, VOCAB_INTERVALS[i]);
+  }
+  return '';
+}
+function renderVocab(){
+  const todayNodes = dueReviewNodes();
+  document.getElementById('todayReviewNodeCountPill').textContent = `${todayNodes.length} 个`;
+  const dueBox = document.getElementById('todayReviewNodes');
+  dueBox.innerHTML = '';
+  if(!todayNodes.length){
+    dueBox.innerHTML = '<div class="tiny">今天没有待复习节点。</div>';
+  } else {
+    todayNodes.forEach(node=>{
+      const row = document.createElement('div');
+      row.className = 'soft-row';
+      row.innerHTML = `<div style="flex:1"><div style="font-weight:800">${node.category} · ${node.name}</div><div class="tiny">第 ${node.round} 轮复习 ｜ 应复习日期 ${node.dueDate}</div></div>
+      <button class="btn small">完成本轮</button>`;
+      row.querySelector('button').onclick = ()=>markReviewNode(node.trackId, node.round);
+      dueBox.appendChild(row);
+    });
+  }
+
+  const todayStudy = (D.studyTracks||[]).filter(t=>t.status==='today_learning');
+  document.getElementById('todayStudyCountPill').textContent = `${todayStudy.length} 个`;
+  const studyBox = document.getElementById('todayStudyTracks');
+  studyBox.innerHTML = '';
+  if(!todayStudy.length){
+    studyBox.innerHTML = '<div class="tiny">今天还没有新增学习板块。</div>';
+  } else {
+    todayStudy.forEach(track=>{
+      const row = document.createElement('div');
+      row.className = 'soft-row';
+      row.innerHTML = `<div style="flex:1"><div style="font-weight:800">${track.category} · ${track.name}</div><div class="tiny">加入日期：${track.createdDate}</div></div>
+      <div class="toolbar-left"><button class="btn small">完成学习</button><button class="btn secondary small">删除</button></div>`;
+      row.querySelectorAll('button')[0].onclick = ()=>completeStudyTrack(track.id);
+      row.querySelectorAll('button')[1].onclick = ()=>removeStudyTrack(track.id);
+      studyBox.appendChild(row);
+    });
+  }
+
+  const list = document.getElementById('reviewTrackList');
+  list.innerHTML = '';
+  const reviewing = (D.studyTracks||[]).filter(t=>t.status==='reviewing');
+  if(!reviewing.length){
+    list.innerHTML = '<div class="tiny">还没有进入复习流程的板块。</div>';
+  } else {
+    reviewing.forEach(track=>{
+      const nextDate = nextPendingReviewDate(track);
+      const remain = nextDate ? daysUntil(nextDate) : 0;
+      const row = document.createElement('div');
+      row.className = 'soft-row';
+      row.innerHTML = `<div style="flex:1"><div style="font-weight:800">${track.category} · ${track.name}</div><div class="tiny">学习日期：${track.learnedDate} ｜ 已完成 ${track.completedRounds.length} 轮</div><div class="tiny">${nextDate ? `距离下次复习 ${remain} 天（${nextDate}）` : '已完成全部复习'}</div></div>
+      <button class="btn secondary small">删除</button>`;
+      row.querySelector('button').onclick = ()=>removeStudyTrack(track.id);
+      list.appendChild(row);
+    });
+  }
+
+  const cats = ['听力','阅读','写作','口语','综合'].map(cat=>({
+    label: cat,
+    value: (D.studyTracks||[]).filter(t=>t.category===cat).length
+  }));
+  renderBarGroup('reviewTrackBars', cats, 'linear-gradient(90deg,var(--olive),#c5d0ab)');
+}
+function renderBarGroup(id, items, color=null){
+  const box = document.getElementById(id); box.innerHTML='';
+  const max = Math.max(1, ...items.map(x=>x.value));
+  items.forEach(item=>{
+    const wrap = document.createElement('div'); wrap.className='bar-item';
+    wrap.innerHTML = `<div class="label"><span>${item.label}</span><strong class="mono">${item.value}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${(item.value/max)*100}%;${color?`background:${color}`:''}"></div></div>`;
+    box.appendChild(wrap);
+  });
+}
+function renderStats(){
+  const labels = []; for(let i=6;i>=0;i--) labels.push(todayStr(-i));
+  renderBarGroup('focusBars', labels.map(d=>({label:d.slice(5), value:getDayFocusMinutes(d)})));
+  renderBarGroup('taskBars', labels.map(d=>({label:d.slice(5), value:getDayCompletedTasks(d)})), 'linear-gradient(90deg,var(--lake),#a8c0cf)');
+  renderBarGroup('executionBars', labels.map(d=>({label:d.slice(5), value:executionRate(d)})), 'linear-gradient(90deg,var(--olive),#c5d0ab)');
+  renderBarGroup('reviewBars', labels.map(d=>({label:d.slice(5), value:hasReview(d)?1:0})), 'linear-gradient(90deg,var(--bad),#ddb4b4)');
+  const subjects = ['listening','reading','writing','speaking','vocab','mock'].map(k=>({label:SUBJECT_MAP[k].label, value:Object.values(D.tasks).flat().filter(t=>t.type===k && t.status==='done').length}));
+  renderBarGroup('subjectBarsA', subjects.slice(0,3), 'linear-gradient(90deg,var(--peach),#ebc9b7)');
+  renderBarGroup('subjectBarsB', subjects.slice(3), 'linear-gradient(90deg,var(--lav),#c5bbd1)');
+}
+
+function saveGoal(){
+  D.goal.targetScore = document.getElementById('targetScoreSelect').value;
+  const rawExamDate = (document.getElementById('examDateInput').value || '').trim();
+  if(rawExamDate){
+    const ok = /^\d{4}-\d{2}-\d{2}$/.test(rawExamDate);
+    if(!ok){
+      toast('考试日期请按 YYYY-MM-DD 输入');
+      return;
+    }
+  }
+  D.goal.examDate = rawExamDate;
+  save();
+  renderHero();
+  renderOverview();
+  renderTasks();
+  toast('目标设置已保存');
+}
+function saveReview(){ D.reviews[todayStr()] = { best:document.getElementById('reviewBest').value.trim(), improve:document.getElementById('reviewImprove').value.trim(), summary:document.getElementById('reviewSummary').value.trim(), savedAt:Date.now() }; save(); checkAchievements(); renderOverview(); renderHero(); renderStats(); toast('今日复盘已保存'); }
+
+function exportData(){} // intentionally omitted in UI
+function importData(file){} // intentionally omitted in UI
+
+function resetToday(){
+  D.tasks[todayStr()] = [];
+  D.reviews[todayStr()] = { best:'', improve:'', summary:'', savedAt:null };
+  D.focusSessions = D.focusSessions.filter(x=>x.dateStr!==todayStr());
+  if(pomodoroInterval){ clearInterval(pomodoroInterval); pomodoroInterval = null; }
+  activePomodoroStartedAt = null; activeFocusTaskId = null; pomodoroRemaining = Number(document.getElementById('pomodoroLength').value || 25) * 60;
+  save(); renderAll(); toast('今日数据已清空');
+}
+function hardReset(){
+  localStorage.removeItem(STORAGE_KEY);
+  initDefault(); save(); location.reload();
+}
+
+function updateClocks(){
+  const d = new Date();
+  const dateEl = document.getElementById('todayDateBtn');
+  const timeEl = document.getElementById('currentTimeBtn');
+  if(dateEl) dateEl.textContent = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  if(timeEl) timeEl.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function renderAll(){
+  ensureDay(todayStr());
+  checkAchievements();
+  renderTabs();
+  renderHero();
+  renderOverview();
+  getSubjects().forEach(renderSubject);
+  renderTasks();
+  renderCalendar();
+  renderErrors();
+  renderMocks();
+  renderVocab();
+  renderStats();
+}
+function bindEvents(){
+  const byId = id => document.getElementById(id);
+
+  const saveGoalBtn = byId('saveGoalBtn');
+  if(saveGoalBtn) saveGoalBtn.onclick = saveGoal;
+
+  const saveReviewBtn = byId('saveReviewBtn');
+  if(saveReviewBtn) saveReviewBtn.onclick = saveReview;
+
+  const addTaskBtn = byId('addTaskBtn');
+  if(addTaskBtn) addTaskBtn.onclick = addTask;
+
+  const applySevenDayPlanBtn = byId('applySevenDayPlanBtn');
+  if(applySevenDayPlanBtn) applySevenDayPlanBtn.onclick = applySevenDayPlanToTasks;
+
+  const addDefaultTasksBtn = byId('addDefaultTasksBtn');
+  if(addDefaultTasksBtn) addDefaultTasksBtn.onclick = createDefaultTasksForToday;
+
+  const startPomodoroBtn = byId('startPomodoroBtn');
+  if(startPomodoroBtn) startPomodoroBtn.onclick = startPomodoro;
+
+  const stopPomodoroBtn = byId('stopPomodoroBtn');
+  if(stopPomodoroBtn) stopPomodoroBtn.onclick = ()=>stopPomodoro(false);
+
+  const cancelPomodoroBtn = byId('cancelPomodoroBtn');
+  if(cancelPomodoroBtn) cancelPomodoroBtn.onclick = cancelPomodoro;
+
+  const addErrorBtn = byId('addErrorBtn');
+  if(addErrorBtn) addErrorBtn.onclick = addErrorRecord;
+
+  const runAiAnalysisBtn = byId('runAiAnalysisBtn');
+  if(runAiAnalysisBtn) runAiAnalysisBtn.onclick = runAiAnalysis;
+
+  const errSkill = byId('errSkill');
+  if(errSkill) errSkill.onchange = syncErrorPartHint;
+
+  const addMockBtn = byId('addMockBtn');
+  if(addMockBtn) addMockBtn.onclick = addMock;
+
+  const mockSkill = byId('mockSkill');
+  if(mockSkill) mockSkill.onchange = syncMockHint;
+
+  const addStudyTrackBtn = byId('addStudyTrackBtn');
+  if(addStudyTrackBtn) addStudyTrackBtn.onclick = addStudyTrack;
+
+  const prevMonthBtn = byId('prevMonthBtn');
+  if(prevMonthBtn) prevMonthBtn.onclick = ()=>{ currentMonth--; if(currentMonth<0){ currentMonth=11; currentYear--; } renderCalendar(); };
+
+  const nextMonthBtn = byId('nextMonthBtn');
+  if(nextMonthBtn) nextMonthBtn.onclick = ()=>{ currentMonth++; if(currentMonth>11){ currentMonth=0; currentYear++; } renderCalendar(); };
+
+  const resetTodayBtn = byId('resetTodayBtn');
+  if(resetTodayBtn) resetTodayBtn.onclick = ()=>{ if(confirm('确认清空今日数据？')) resetToday(); };
+
+  const hardResetBtn = byId('hardResetBtn');
+  if(hardResetBtn) hardResetBtn.onclick = ()=>{ if(confirm('确认重置整个系统？所有历史都会被清空。')) hardReset(); };
+
+  const closePopupBtn = byId('closePopupBtn');
+  if(closePopupBtn) closePopupBtn.onclick = ()=>byId('achievementPopup').classList.remove('show');
+
+  const pomodoroLength = byId('pomodoroLength');
+  if(pomodoroLength) pomodoroLength.onchange = ()=>{
+    if(!activePomodoroStartedAt){
+      pomodoroRemaining = Number(byId('pomodoroLength').value || 25) * 60;
+      setPomodoroDisplay();
+    }
+  };
+
+  document.body.addEventListener('click', e=>{
+    const addStep = e.target.closest('[data-add-step]');
+    if(addStep){ addMethodStep(addStep.dataset.addStep, Number(addStep.dataset.block)); return; }
+    const addLink = e.target.closest('[data-link-add]');
+    if(addLink){ addMethodLink(addLink.dataset.linkAdd, Number(addLink.dataset.block)); return; }
+  });
+}
+function boot(){
+  load();
+  ensureDay(todayStr());
+  bindEvents();
+
+  const taskPlannedDate = document.getElementById('taskPlannedDate');
+  if(taskPlannedDate) taskPlannedDate.value = todayStr();
+
+  const mockDate = document.getElementById('mockDate');
+  if(mockDate) mockDate.value = todayStr();
+
+  const mockNextDate = document.getElementById('mockNextDate');
+  if(mockNextDate) mockNextDate.value = addDays(todayStr(), 7);
+
+  const targetScoreSelect = document.getElementById('targetScoreSelect');
+  if(targetScoreSelect) targetScoreSelect.value = D.goal.targetScore;
+
+  const examDateInput = document.getElementById('examDateInput');
+  if(examDateInput) examDateInput.value = D.goal.examDate || '';
+
+  setPomodoroDisplay();
+  syncErrorPartHint();
+  syncMockHint();
+  const errReviewDate = document.getElementById('errReviewDate'); if(errReviewDate) errReviewDate.value = addDays(todayStr(), 1);
+  renderAll();
+// Exam type switcher
+document.getElementById('examTypeSelector').value = currentExamType;
+document.getElementById('examTypeSelector').addEventListener('change', function() {
+  if (confirm('切换考试类型将加载对应的数据。确定切换吗？')) {
+    save(); // save current exam data first
+    applyExamConfig(this.value);
+    load();
+    renderAll();
+  } else {
+    this.value = currentExamType;
+  }
+});
+  updateClocks();
+  setInterval(updateClocks, 1000);
+}
+boot();
+</script>
+
+
+  <div class="notice" style="margin-top:10px">
+    👉 使用方法：复制链接 → 粘贴到对应科目 → 点击即可使用
+  </div>
+</div>
+
+</body>
+</html>
